@@ -1,0 +1,34 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+    <!-- Display page: brightness and sleep time. Given once: appops set app.homegym WRITE_SETTINGS allow -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions"/>
+    <!-- Wi-Fi page: Android 6 names the networks nearby only to apps with this. Given once: pm grant app.homegym android.permission.ACCESS_COARSE_LOCATION -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Watch link (WatchBluetooth): be found by the Home Gym watches and answer them. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <application android:name=".GymApp" android:label="Home Gym" android:allowBackup="false"
+        android:icon="@drawable/mark" android:theme="@style/GymTheme"
+        android:enableOnBackInvokedCallback="true" android:networkSecurityConfig="@xml/local_network" android:usesCleartextTraffic="true">
+        <meta-data android:name="app.homegym.stage" android:value="${homeGymStage}"/>
+        <service android:name=".RecordingJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <!-- Second process: takes the weight off when the app dies or hangs. -->
+        <service android:name=".GuardService" android:process=":guard" android:exported="false" android:stopWithTask="false"/>
+        <!-- Only listen to the trainer, for the tools that install (tools/). Own process: they answer when the app hangs. -->
+        <service android:name=".WeightProof" android:process=":proof" android:exported="false"/>
+        <service android:name=".ReadingRecorder" android:process=":proof" android:exported="false"/>
+        <!-- A handle, watch or keyboard-class device that connects must not restart the workout screen. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|fontScale|locale|layoutDirection|touchscreen|density|mcc|mnc">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,18 @@
+{
+ "listen": {"host": "127.0.0.1", "port": 8080},
+ "backend": {
+  "base": "http://127.0.0.1:BACKEND_PORT",
+  "host_header": "127.0.0.1:BACKEND_PORT"
+ },
+ "profiles": {"p1": "BACKEND_PROFILE_ID_1", "p2": "BACKEND_PROFILE_ID_2"},
+ "identity": {
+  "modes": ["loopback-dev"],
+  "dev_user": "Person 1",
+  "users": {
+   "Person 1": {"name": "Person 1", "profile": "p1", "read": ["p1", "p2"], "write": ["p1"]}
+  }
+ },
+ "state_dir": "/path/to/companion-state",
+ "daily_lift": {"writes_per_profile_per_day": 5},
+ "readiness": {"window_hours": 96}
+}

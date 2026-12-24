@@ -1,0 +1,1162 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "home-gym-recording",
+ "$defs": {
+  "uuid": {
+   "type": "string",
+   "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_-]{1,128}$"
+  },
+  "time": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}(Z|\\+00:00)$"
+  },
+  "arm": {
+   "enum": [
+    "Grounded",
+    "ExtendedMoving",
+    "ExtendedNotMoving"
+   ]
+  },
+  "rep": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "workoutSetActivityId",
+    "repNum",
+    "validRep",
+    "beginTime",
+    "endTime",
+    "beginTimeMcb",
+    "endTimeMcb",
+    "baseWeight",
+    "chainsWeight",
+    "eccentricWeight",
+    "romWeight",
+    "maxSpottedWeight",
+    "avgWeight",
+    "maxWeight",
+    "isoModeSpeed",
+    "avgSpeed",
+    "maxConSpeed",
+    "maxEccSpeed",
+    "meanConSpeed",
+    "meanEccSpeed",
+    "meanMcbConSpeed",
+    "maxConcentricPower",
+    "speedAtMaxConcentricPower",
+    "weightAtMaxConcentricPower",
+    "maxPowerTimeMCB",
+    "concentricWork",
+    "minPos",
+    "maxPos",
+    "maxRom",
+    "maxROMTimeMCB",
+    "totalDistanceTraveled",
+    "conBeginPosition",
+    "conEndPosition",
+    "eccBeginPosition",
+    "eccEndPosition",
+    "conBeginTimeMcb",
+    "conEndTimeMcb",
+    "eccBeginTimeMcb",
+    "eccEndTimeMcb",
+    "minPosRelativeToBaselineNormalized",
+    "maxPosRelativeToBaselineNormalized",
+    "leftArmUsage",
+    "rightArmUsage",
+    "volume"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/uuid"
+    },
+    "workoutSetActivityId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "repNum": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 256
+    },
+    "validRep": {
+     "const": true
+    },
+    "beginTime": {
+     "$ref": "#/$defs/time"
+    },
+    "endTime": {
+     "$ref": "#/$defs/time"
+    },
+    "beginTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "endTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "baseWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "multipleOf": 0.5
+    },
+    "chainsWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "eccentricWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "romWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "maxSpottedWeight": {
+     "type": "number",
+     "minimum": -100,
+     "maximum": 0
+    },
+    "avgWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "maxWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "isoModeSpeed": {
+     "const": 0
+    },
+    "avgSpeed": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 400
+    },
+    "maxConSpeed": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 400
+    },
+    "maxEccSpeed": {
+     "type": "number",
+     "minimum": -400,
+     "maximum": 0
+    },
+    "meanConSpeed": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 400
+    },
+    "meanEccSpeed": {
+     "type": "number",
+     "minimum": -400,
+     "maximum": 0
+    },
+    "meanMcbConSpeed": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 400
+    },
+    "maxConcentricPower": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 40000
+    },
+    "speedAtMaxConcentricPower": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 400
+    },
+    "weightAtMaxConcentricPower": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "maxPowerTimeMCB": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "concentricWork": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 40000
+    },
+    "minPos": {
+     "type": "number",
+     "minimum": -10,
+     "maximum": 200
+    },
+    "maxPos": {
+     "type": "number",
+     "minimum": -10,
+     "maximum": 200
+    },
+    "maxRom": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "maxROMTimeMCB": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "totalDistanceTraveled": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1500
+    },
+    "conBeginPosition": {
+     "type": "number",
+     "minimum": -10,
+     "maximum": 200
+    },
+    "conEndPosition": {
+     "type": "number",
+     "minimum": -10,
+     "maximum": 200
+    },
+    "eccBeginPosition": {
+     "type": "number",
+     "minimum": -10,
+     "maximum": 200
+    },
+    "eccEndPosition": {
+     "type": "number",
+     "minimum": -10,
+     "maximum": 200
+    },
+    "conBeginTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "conEndTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "eccBeginTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "eccEndTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "minPosRelativeToBaselineNormalized": {
+     "type": "number",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "maxPosRelativeToBaselineNormalized": {
+     "type": "number",
+     "minimum": -100,
+     "maximum": 100
+    },
+    "leftArmUsage": {
+     "$ref": "#/$defs/arm"
+    },
+    "rightArmUsage": {
+     "$ref": "#/$defs/arm"
+    },
+    "volume": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "repsInReserve": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 100
+    }
+   }
+  },
+  "poweredSet": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "beginTime",
+    "endTime",
+    "beginTimeMcb",
+    "endTimeMcb",
+    "duration",
+    "repCount",
+    "baseWeight",
+    "avgWeight",
+    "chainsWeight",
+    "chainsWeightFrac",
+    "eccentricWeight",
+    "eccentricWeightFrac",
+    "romWeight",
+    "romWeightFrac",
+    "romWeightMode",
+    "maxSpottedWeight",
+    "spotterMode",
+    "weightControlMode",
+    "isoModeSpeed",
+    "progressiveMaxWeight",
+    "cvRepCount",
+    "offMachineModifiedWeight",
+    "offMachineModifiedRepCount",
+    "resistanceLevel",
+    "suggestedResistanceLevel",
+    "rememberedWeight",
+    "suggestedWeight",
+    "rom",
+    "volume",
+    "concentricWork",
+    "strugglingScore",
+    "inconsistencyScore",
+    "romStrugglingScore",
+    "romInconsistencyScore",
+    "durationStrugglingScore",
+    "durationInconsistencyScore",
+    "maxVelStrugglingScore",
+    "maxVelInconsistencyScore",
+    "prs",
+    "triggeredFeedback",
+    "reps"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/uuid"
+    },
+    "beginTime": {
+     "$ref": "#/$defs/time"
+    },
+    "endTime": {
+     "$ref": "#/$defs/time"
+    },
+    "beginTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "endTimeMcb": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "duration": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 7200
+    },
+    "repCount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 256
+    },
+    "baseWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100,
+     "multipleOf": 0.5
+    },
+    "avgWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "chainsWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "chainsWeightFrac": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "eccentricWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "eccentricWeightFrac": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "romWeight": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "romWeightFrac": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "romWeightMode": {
+     "enum": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "maxSpottedWeight": {
+     "type": "number",
+     "minimum": -100,
+     "maximum": 0
+    },
+    "spotterMode": {
+     "enum": [
+      "OFF",
+      "SPOTTER",
+      "BURNOUT",
+      "DROPSET"
+     ]
+    },
+    "weightControlMode": {
+     "enum": [
+      10,
+      26
+     ]
+    },
+    "isoModeSpeed": {
+     "const": 0
+    },
+    "progressiveMaxWeight": {
+     "const": 0
+    },
+    "cvRepCount": {
+     "const": 0
+    },
+    "offMachineModifiedWeight": {
+     "const": 0
+    },
+    "offMachineModifiedRepCount": {
+     "const": 0
+    },
+    "resistanceLevel": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10
+    },
+    "suggestedResistanceLevel": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 10
+    },
+    "rememberedWeight": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 200
+    },
+    "suggestedWeight": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 200
+    },
+    "rom": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "volume": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 60000
+    },
+    "concentricWork": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000
+    },
+    "strugglingScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "inconsistencyScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "romStrugglingScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "romInconsistencyScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "durationStrugglingScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "durationInconsistencyScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "maxVelStrugglingScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "maxVelInconsistencyScore": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 1
+    },
+    "prs": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "Strength",
+       "Power",
+       "BlockVolume"
+      ]
+     }
+    },
+    "triggeredFeedback": {
+     "type": "array",
+     "maxItems": 64,
+     "items": {
+      "$ref": "#/$defs/cue"
+     }
+    },
+    "reps": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "$ref": "#/$defs/rep"
+     }
+    },
+    "repsInReserve": {
+     "type": "number",
+     "minimum": -1,
+     "maximum": 100
+    }
+   }
+  },
+  "cue": {
+   "type": "object",
+   "required": [
+    "id",
+    "setActivityId",
+    "movementId",
+    "userId",
+    "triggeredAt",
+    "feedback"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/id"
+    },
+    "setActivityId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "movementId": {
+     "$ref": "#/$defs/id"
+    },
+    "userId": {
+     "$ref": "#/$defs/id"
+    },
+    "triggeredAt": {
+     "$ref": "#/$defs/time"
+    },
+    "feedback": {
+     "type": "string"
+    },
+    "triggerId": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "repNumber": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 256
+    },
+    "priority": {
+     "type": "integer",
+     "minimum": -1000,
+     "maximum": 1000
+    },
+    "category": {
+     "type": "string"
+    },
+    "expression": {
+     "type": "string"
+    },
+    "expressionEvaluated": {
+     "type": "string"
+    },
+    "sectionName": {
+     "type": "string"
+    },
+    "shownInSetSummary": {
+     "type": "boolean"
+    }
+   }
+  },
+  "setInfo": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "workoutActivityId",
+    "workoutId",
+    "setId",
+    "movementId",
+    "movementSide",
+    "focus",
+    "blockNumber",
+    "blockStart",
+    "sortOrder",
+    "repetition",
+    "repetitionTotal",
+    "round",
+    "setGroup",
+    "weightPercentage",
+    "durationBasedRepGoal",
+    "burnout",
+    "spotter",
+    "dropSet",
+    "eccentric",
+    "chains",
+    "flex",
+    "progressive",
+    "skipSetup",
+    "skipDemo",
+    "finalSet",
+    "warmUp",
+    "calibration",
+    "practice"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/uuid"
+    },
+    "workoutActivityId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "workoutId": {
+     "$ref": "#/$defs/id"
+    },
+    "setId": {
+     "$ref": "#/$defs/id"
+    },
+    "movementId": {
+     "$ref": "#/$defs/id"
+    },
+    "movementSide": {
+     "const": "Both"
+    },
+    "focus": {
+     "type": "string"
+    },
+    "blockNumber": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "blockStart": {
+     "type": "boolean"
+    },
+    "sortOrder": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "repetition": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "repetitionTotal": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "round": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "setGroup": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100000
+    },
+    "weightPercentage": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 200
+    },
+    "durationBasedRepGoal": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "burnout": {
+     "type": "boolean"
+    },
+    "spotter": {
+     "type": "boolean"
+    },
+    "dropSet": {
+     "type": "boolean"
+    },
+    "eccentric": {
+     "type": "boolean"
+    },
+    "chains": {
+     "type": "boolean"
+    },
+    "flex": {
+     "type": "boolean"
+    },
+    "progressive": {
+     "type": "boolean"
+    },
+    "skipSetup": {
+     "type": "boolean"
+    },
+    "skipDemo": {
+     "type": "boolean"
+    },
+    "finalSet": {
+     "type": "boolean"
+    },
+    "warmUp": {
+     "type": "boolean"
+    },
+    "calibration": {
+     "const": false
+    },
+    "practice": {
+     "const": false
+    },
+    "description": {
+     "type": "string"
+    },
+    "originalMovementId": {
+     "$ref": "#/$defs/id"
+    },
+    "blockId": {
+     "$ref": "#/$defs/id"
+    },
+    "prescribedReps": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    },
+    "prescribedDuration": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 7200
+    },
+    "sideNumber": {
+     "enum": [
+      0,
+      1
+     ]
+    },
+    "autoReplacementReason": {
+     "type": "string"
+    },
+    "modelId": {
+     "type": "string"
+    },
+    "progressiveType": {
+     "type": "string"
+    },
+    "prescribedResistanceLevel": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    }
+   }
+  },
+  "start": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "userId",
+    "deviceId",
+    "workoutSessionId",
+    "workoutId",
+    "workoutType",
+    "workoutPlaybackType",
+    "beginTime",
+    "partnerActivityIds",
+    "hasAppleWatch",
+    "recoveryWeight",
+    "isDemo",
+    "resistanceProfileVersion",
+    "mcbServiceVersion",
+    "workoutSetActivity",
+    "contentCard"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/uuid"
+    },
+    "userId": {
+     "$ref": "#/$defs/id"
+    },
+    "deviceId": {
+     "$ref": "#/$defs/id"
+    },
+    "workoutSessionId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "workoutId": {
+     "$ref": "#/$defs/id"
+    },
+    "workoutType": {
+     "enum": [
+      "Linear",
+      "DailyLift",
+      "PT",
+      "Custom"
+     ]
+    },
+    "workoutPlaybackType": {
+     "type": "string"
+    },
+    "beginTime": {
+     "$ref": "#/$defs/time"
+    },
+    "partnerActivityIds": {
+     "type": "array",
+     "maxItems": 1,
+     "items": {
+      "$ref": "#/$defs/uuid"
+     }
+    },
+    "hasAppleWatch": {
+     "type": "boolean"
+    },
+    "recoveryWeight": {
+     "const": false
+    },
+    "isDemo": {
+     "const": false
+    },
+    "resistanceProfileVersion": {
+     "type": "string"
+    },
+    "mcbServiceVersion": {
+     "type": "string"
+    },
+    "workoutSetActivity": {
+     "type": "array",
+     "maxItems": 1024,
+     "items": {
+      "$ref": "#/$defs/setInfo"
+     }
+    },
+    "contentCard": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "recordingSource",
+      "isGuidedWorkout",
+      "isActiveRecovery",
+      "workoutTitle",
+      "style",
+      "tags",
+      "goalIds",
+      "groupIds",
+      "trainingTypeIds"
+     ],
+     "properties": {
+      "recordingSource": {
+       "const": "homegym-powered"
+      },
+      "isGuidedWorkout": {
+       "type": "boolean"
+      },
+      "isActiveRecovery": {
+       "type": "boolean"
+      },
+      "workoutTitle": {
+       "type": "string"
+      },
+      "style": {
+       "type": "string"
+      },
+      "tags": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 256
+      },
+      "goalIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 256
+      },
+      "groupIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 256
+      },
+      "trainingTypeIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 256
+      },
+      "assetId": {
+       "type": "string"
+      },
+      "coachId": {
+       "type": "string"
+      },
+      "level": {
+       "type": "string"
+      },
+      "targetArea": {
+       "type": "string"
+      }
+     }
+    },
+    "partnerActivityId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "subscriptionId": {
+     "type": "string"
+    },
+    "programId": {
+     "$ref": "#/$defs/id"
+    },
+    "programEnrollmentId": {
+     "$ref": "#/$defs/id"
+    },
+    "programWorkoutId": {
+     "$ref": "#/$defs/id"
+    }
+   }
+  },
+  "completion": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "endTime",
+    "discarded",
+    "totalDuration",
+    "activeDuration",
+    "restDuration",
+    "totalMovements",
+    "totalSets",
+    "totalReps"
+   ],
+   "properties": {
+    "endTime": {
+     "$ref": "#/$defs/time"
+    },
+    "discarded": {
+     "type": "boolean"
+    },
+    "totalDuration": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "activeDuration": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "restDuration": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "totalMovements": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "totalSets": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "totalReps": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "discardReason": {
+     "enum": [
+      "NoCompletedSets",
+      "UserChoice"
+     ]
+    }
+   }
+  },
+  "calories": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "algorithm",
+    "caloriesBurned"
+   ],
+   "properties": {
+    "algorithm": {
+     "enum": [
+      "Tonal",
+      "AppleWatch"
+     ]
+    },
+    "caloriesBurned": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 5000
+    }
+   }
+  },
+  "heartRates": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "avgHeartRate",
+    "minHeartRate",
+    "maxHeartRate",
+    "caloriesBurned",
+    "heartRateSource"
+   ],
+   "properties": {
+    "avgHeartRate": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 250
+    },
+    "minHeartRate": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 250
+    },
+    "maxHeartRate": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 250
+    },
+    "caloriesBurned": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 5000
+    },
+    "heartRateSource": {
+     "type": "string",
+     "maxLength": 128
+    }
+   }
+  },
+  "heartRateValues": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 4000,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "timestamp",
+     "heartRate",
+     "sensorContact"
+    ],
+    "properties": {
+     "timestamp": {
+      "$ref": "#/$defs/time"
+     },
+     "heartRate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 250
+     },
+     "sensorContact": {
+      "enum": [
+       "ok",
+       "no_contact",
+       "not_supported"
+      ]
+     }
+    }
+   }
+  },
+  "timedWeightOff": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "workoutSetActivityId",
+    "data"
+   ],
+   "properties": {
+    "type": {
+     "const": "TimedWeightOffInfo"
+    },
+    "workoutSetActivityId": {
+     "$ref": "#/$defs/uuid"
+    },
+    "data": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "delayBeforeRampMs",
+      "tripped"
+     ],
+     "properties": {
+      "delayBeforeRampMs": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 600000
+      },
+      "tripped": {
+       "type": "boolean"
+      },
+      "triggerRepNumber": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 256
+      },
+      "triggeredAt": {
+       "$ref": "#/$defs/time"
+      }
+     }
+    }
+   }
+  }
+ },
+ "title": "What the trainer app sends. Weights in pounds per arm, inches, inches per second, pound-inches; ...Mcb = clock of the motor in ms."
+}

@@ -1,0 +1,9 @@
+<resources>
+    <style name="GymTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#50A5FF</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

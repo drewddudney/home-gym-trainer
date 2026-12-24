@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- No motor anywhere. It ends itself on everything but an emulator (EmulatorGate). -->
+    <application android:label="Trainer simulator" android:allowBackup="false">
+        <service android:name=".SimulatedMcbService" android:enabled="true" android:exported="true" android:process=":pc_mcb_simulator">
+            <intent-filter><action android:name="local.locallift.pc.ACTION_BIND_MCB"/></intent-filter>
+        </service>
+    </application>
+</manifest>

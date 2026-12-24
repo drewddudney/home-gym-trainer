@@ -1,0 +1,14 @@
+__pycache__/
+.DS_Store
+.gradle/
+build/
+local.properties
+trainer.json
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.db
+*.sqlite*
+*.log
+private/

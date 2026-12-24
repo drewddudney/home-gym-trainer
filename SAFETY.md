@@ -1,0 +1,36 @@
+# Safety
+
+This software turns a motor on and off that can pull harder than you can hold. Please take this page seriously.
+
+## What can go wrong
+
+- The weight comes on when you don't expect it, or doesn't go off when you do.
+- The number on the screen isn't the weight on the cable.
+- The app, the trainer's own software or the network stops in the middle of a repetition.
+- Your trainer has another version of the hardware or software and behaves differently.
+
+## What the app does about it
+
+- It only talks to a trainer whose serial number and motor service it has been set up for. Anything else gets no weight.
+- A new install is read-only. Weight opens step by step, and each step needs proof of the one before.
+- A second program on the trainer watches the first one. If the app hangs or dies, it turns the weight off.
+- Weight goes off when you pause, skip, end a set or leave the screen, and it is checked that it really went off.
+- The number of pounds that can be set is limited.
+
+The app does this on our own trainer, the only one it has run on. The build you make from this repository has only been tried on an emulator. **None of it is a safety system.** A program can't promise that a motor stops.
+
+## Rules we follow and ask you to follow
+
+1. The first tests are done with nobody in the cables.
+2. Start with the lowest weight. Two people: one lifts, one stands at the power switch.
+3. Know how to cut the power before you turn any weight on, and try it once.
+4. Keep children and pets out of the room.
+5. Stop at the first odd thing: a noise, a jerk, a number that doesn't fit. Don't "try again to see".
+6. Never test a fault with a person holding weight.
+7. After every update start with a light set again.
+8. Don't replace or update the trainer's own motor service, and don't send messages of your own to the motor board. One of them starts a
+   firmware update.
+9. Keep the maker's own app installed so that you can go back.
+
+Read the maker's safety instructions for your machine as well. If you aren't sure about any of this, don't connect it to a trainer. The
+simulator shows you everything except the pull.

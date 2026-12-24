@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "programs": [
+  {"key": "first-month", "title": "First Month", "level": "BEGINNER",
+   "description": "Two whole-body days a week, with a day or two of rest between them. The first week has one round less of everything, so there is time to learn the movements. The last week asks for two more repetitions. You choose every weight yourself: begin lighter than you think you need.",
+   "days": ["full-body-a", "full-body-b"],
+   "weeks": [{"rounds": -1}, {}, {}, {"reps": 2}]},
+  {"key": "press-row-legs", "title": "Press, Row, Legs", "level": "INTERMEDIATE",
+   "description": "Three days a week: one for pressing, one for rowing and curls, one for your legs. Any three days will do, as long as you feel rested. Weeks three and four ask for two more repetitions in every set.",
+   "days": ["push", "pull", "legs"],
+   "weeks": [{}, {}, {"reps": 2}, {"reps": 2}]},
+  {"key": "four-days", "title": "Four Days a Week", "level": "INTERMEDIATE",
+   "description": "Press, legs, row and curl, and a short day for your middle. Two days on, one day off, two days on works well. Week three asks for two more repetitions, and week four for one more round instead. Take a week of three days whenever you need it: the next workout waits for you.",
+   "days": ["push", "legs", "pull", "core"],
+   "weeks": [{}, {}, {"reps": 2}, {"rounds": 1}]}
+ ]
+}

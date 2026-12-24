@@ -1,0 +1,121 @@
+package app.homegym;
+
+import android.content.Context;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Process;
+import android.os.SystemClock;
+import android.util.Log;
+import java.util.EnumMap;
+import java.util.Map;
+
+/** Short tones, computed here: no sound files. They follow the trainer's media volume, so volume 0 is silence. */
+final class Sounds {
+    private static final String TAG="HomeGymSound";
+    static final int RATE=44100;
+    /** Everything that is played later than this is noise, not a cue. */
+    private static final long LATE_MS=400;
+    private final HandlerThread thread=new HandlerThread("cues",Process.THREAD_PRIORITY_AUDIO);
+    private final Handler work;
+    private final Map<Cue,AudioTrack> ready=new EnumMap<>(Cue.class);     // only on "cues"
+    private volatile float level=1;
+
+    Sounds(Context c) {
+        thread.start();
+        work=new Handler(thread.getLooper());
+        for(Cue cue:Cue.values())work.post(()->load(cue));                // the first beep must not wait for its tone
+    }
+    /** Any thread, returns at once. */
+    void play(Cue cue) {
+        long asked=SystemClock.elapsedRealtime();
+        work.post(()->sound(cue,asked));
+    }
+    /** 0 to 1, for this person. The alarm ignores it. */
+    void level(float value){level=Math.max(0,Math.min(1,value));}
+    void close() {
+        work.removeCallbacksAndMessages(null);
+        work.post(()->{for(AudioTrack t:ready.values())t.release();ready.clear();});
+        thread.quitSafely();
+    }
+
+    private AudioTrack load(Cue cue) {
+        AudioTrack t=ready.get(cue);
+        if(t!=null)return t;
+        short[] pcm=tone(cue);
+        t=new AudioTrack(AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
+                pcm.length*2,AudioTrack.MODE_STATIC);
+        if(t.write(pcm,0,pcm.length)!=pcm.length || t.getState()!=AudioTrack.STATE_INITIALIZED) {
+            t.release();
+            Log.w(TAG,"NO_TONE "+cue);
+            return null;
+        }
+        ready.put(cue,t);
+        return t;
+    }
+    private void sound(Cue cue,long asked) {
+        long late=SystemClock.elapsedRealtime()-asked;
+        float gain=cue==Cue.ALARM?1:level;
+        if(gain==0 || (late>LATE_MS && cue!=Cue.ALARM)){Log.i(TAG,"SKIP "+cue+" lateMs="+late);return;}
+        try {
+            AudioTrack t=load(cue);
+            if(t==null)return;
+            if(t.getPlayState()==AudioTrack.PLAYSTATE_PLAYING)t.stop();
+            t.reloadStaticData();
+            t.setVolume(gain);
+            t.play();
+            Log.i(TAG,"CUE "+cue+" lateMs="+late);
+        } catch(RuntimeException broken) {
+            AudioTrack t=ready.remove(cue);
+            if(t!=null)t.release();
+            Log.w(TAG,"CUE_FAILED "+cue+" "+broken.getClass().getSimpleName());
+        }
+    }
+
+    /** Hz, start ms, length ms, loudness 0..1 for each note. */
+    private static double[][] score(Cue cue) {
+        switch(cue) {
+            case TWO_LEFT:   return new double[][]{{659,0,110,.42}};
+            case ONE_LEFT:   return new double[][]{{880,0,110,.46}};
+            case GOAL:       return new double[][]{{1047,0,130,.45},{1319,110,300,.5}};
+            case SET_START:  return new double[][]{{523,0,120,.4},{784,100,220,.42}};
+            case SET_END:    return new double[][]{{784,0,120,.4},{523,100,260,.42}};
+            case WEIGHT_ON:  return new double[][]{{294,0,150,.5},{440,110,260,.5}};
+            case WEIGHT_OFF: return new double[][]{{440,0,150,.5},{294,110,260,.5}};
+            case WEIGHT_SET: return new double[][]{{1175,0,60,.3}};
+            case TICK:       return new double[][]{{740,0,90,.42}};
+            case GO:         return new double[][]{{1109,0,380,.5}};
+            case RECORD:     return new double[][]{{784,0,120,.38},{988,95,120,.4},{1175,190,120,.42},{1568,285,520,.46}};
+            case TURN:       return new double[][]{{587,0,100,.42},{587,150,100,.42},{880,300,260,.46}};
+            case TIP:        return new double[][]{{988,0,90,.26},{1319,80,170,.28}};
+            case ALARM: {
+                double[][] siren=new double[12][];
+                for(int i=0;i<12;i++)siren[i]=new double[]{i%2==0?988:659,i*170,175,.8};
+                return siren;
+            }
+            default: throw new IllegalArgumentException(String.valueOf(cue));
+        }
+    }
+    static short[] tone(Cue cue) {
+        double[][] notes=score(cue);
+        double end=0;
+        for(double[] n:notes)end=Math.max(end,n[1]+n[2]);
+        double[] sum=new double[(int)(end*RATE/1000)+1];
+        for(double[] n:notes) {
+            int from=(int)(n[1]*RATE/1000),length=(int)(n[2]*RATE/1000);
+            boolean steady=cue==Cue.ALARM;
+            for(int i=0;i<length && from+i<sum.length;i++) {
+                double t=i/(double)RATE,part=i/(double)length,phase=2*Math.PI*n[0]*t;
+                double wave=(Math.sin(phase)+.28*Math.sin(2*phase)+.12*Math.sin(3*phase))/1.25;
+                // 4 ms up and a closed end: a cut wave clicks.
+                double shape=Math.min(1,t/.004)*Math.min(1,(1-part)*length/(RATE*.008));
+                sum[from+i]+=n[3]*wave*shape*(steady?1:Math.exp(-3.2*part));
+            }
+        }
+        short[] pcm=new short[sum.length];
+        for(int i=0;i<sum.length;i++)pcm[i]=(short)Math.round(Math.max(-1,Math.min(1,sum[i]))*32767);
+        return pcm;
+    }
+}

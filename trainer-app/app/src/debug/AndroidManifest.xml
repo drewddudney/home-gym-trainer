@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For the test tablet; not in release builds. -->
+    <application>
+        <!-- Lets the app hang or crash in the middle of a set. -->
+        <receiver android:name=".LiftBench" android:exported="false"/>
+        <!-- The tablet has no Bluetooth: a program on the computer plays the watches. -->
+        <provider android:name=".WatchBench" android:authorities="${applicationId}.watchbench" android:exported="false"/>
+        <!-- It has no Wi-Fi either: networks nearby (FakeWifi). -->
+        <provider android:name=".WifiBench" android:authorities="${applicationId}.wifibench" android:exported="false"/>
+        <!-- Headphones nearby (FakeHeadset). -->
+        <provider android:name=".HeadsetBench" android:authorities="${applicationId}.headsetbench" android:exported="false"/>
+    </application>
+</manifest>

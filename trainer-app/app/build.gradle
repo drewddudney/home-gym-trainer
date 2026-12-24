@@ -1,0 +1,48 @@
+plugins { id 'com.android.application' }
+
+// Without trainer.json the app only reads, and the debug build works with the simulator on an emulator. See docs/TRAINER.md.
+// tools/commission.py checks the file and the proof of every earlier stage. It never contacts a trainer here.
+def local = [stage: 'watch', unit: '', motor: '', enrollment: '', serverPort: 8744, musicPort: 8758, otherApps: []]
+def settingsFile = rootProject.file('trainer.json')
+if (settingsFile.exists()) {
+    def answer = providers.exec {
+        commandLine 'python3', '-B', rootProject.file('tools/commission.py').path, 'check', '--settings', settingsFile.path
+        ignoreExitValue = true
+    }
+    if (answer.result.get().exitValue != 0) throw new GradleException(answer.standardError.asText.get())
+    local = new groovy.json.JsonSlurper().parseText(answer.standardOutput.asText.get())
+}
+def literal = { value -> groovy.json.JsonOutput.toJson(value) }
+
+android {
+    namespace = 'app.homegym'
+    compileSdk = 35
+    defaultConfig {
+        manifestPlaceholders = [homeGymStage: local.stage]
+        applicationId = 'app.homegym'
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 35
+        versionName = '0.17.4'
+        buildConfigField 'String', 'MOTOR_LEVEL', literal(local.stage)
+        buildConfigField 'String', 'UNIT_PIN', literal(local.unit)
+        buildConfigField 'String', 'MOTOR_PIN', literal(local.motor)
+        buildConfigField 'String', 'ENROLLMENT', literal(local.enrollment)
+        buildConfigField 'int', 'SERVER_PORT', local.serverPort.toString()
+        buildConfigField 'int', 'MUSIC_PORT', local.musicPort.toString()
+        buildConfigField 'String[]', 'OTHER_APPS', 'new String[]{' + local.otherApps.collect(literal).join(',') + '}'
+    }
+    // Sign the release yourself, with a key only you have. The debug build has tools that make faults: it never goes past reading.
+    dependenciesInfo { includeInApk = false }
+    buildTypes { debug { buildConfigField 'String', 'MOTOR_LEVEL', '"watch"' } }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+}

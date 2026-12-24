@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Household · Home Gym</title>
+  <link rel="stylesheet" href="/gym.css">
+  <script src="/gym.js" defer></script>
+</head>
+<body>
+  <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+    <symbol id="reload" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m14 6 4 4m-14 6 12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1z"/></symbol>
+    <symbol id="bike" viewBox="0 0 24 24"><circle cx="5.2" cy="16" r="4"/><circle cx="18.8" cy="16" r="4"/><path d="M5 16 10 8h6l-4 8-4-11H5m9-1h3l2 12M5 16h7"/></symbol>
+    <symbol id="tonal" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M3 9v7l5-3m13-4v7l-5-3M2 9h2m16 0h2"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2M10 5h4"/></symbol>
+    <symbol id="login" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 14 0m0-9 2 2 4-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H5a2 2 0 0 0-2 2v10h3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v4c0 5-2 8-6 8S6 12 6 7zM6 5H2v1q0 5 5 5m11-6h4v1q0 5-5 5M12 15v5m-4 1h8"/></symbol>
+    <symbol id="server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h1M7 16.5h1"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Session">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/>
+          <path d="M6 16v5m4-9v13m4-10v7m4-13v19m4-13v7m4-10v13m4-9v5" stroke="#ddf497" stroke-width="2.8" stroke-linecap="round"/></svg>
+        Home Gym
+      </div>
+      <div id="session" class="actions" hidden>
+        <span class="local">Local session</span>
+        <button class="bare" id="refresh" title="Refresh household"><svg class="icon"><use href="#reload"/></svg>Refresh</button>
+        <button class="outline" id="end"><svg class="icon"><use href="#lock"/></svg>Lock</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div id="message" role="status">Opening household settings…</div>
+    <div id="household" hidden>
+      <section class="title">
+        <h1>Your household</h1>
+        <div class="actions">
+          <button class="outline" id="add"><svg class="icon"><use href="#plus"/></svg>Add person</button>
+          <button class="primary" id="connect">Connect a device<svg class="icon"><use href="#next"/></svg></button>
+        </div>
+      </section>
+      <div class="columns">
+        <div class="stack">
+          <section class="paper">
+            <h2>People <span class="count" id="people-count"></span></h2>
+            <ul id="people"></ul>
+          </section>
+          <section class="paper">
+            <h2>Device access <span class="count" id="device-count"></span></h2>
+            <ul id="devices"></ul>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="watch">
+            <svg class="watch-art" viewBox="0 0 128 130" aria-hidden="true">
+              <g transform="rotate(21 62 62)" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M36 28 40-12h49l4 40m-56 72 4 40h48l4-40" stroke="#82a38b" fill="#3b6456" stroke-width="2"/>
+                <path d="M44 20 47-9m7 26 2-26m8 26V-9m10 28L72-9m12 33L81-9M44 105l4 36m5-36 4 36m7-36v36m10-36-3 36m13-36-3 36" stroke="#719282" stroke-width="2"/>
+                <rect x="98" y="41" width="9" height="15" rx="4" stroke="#a7bdae" fill="#517a68" stroke-width="2"/>
+                <rect x="26" y="18" width="76" height="91" rx="23" stroke="#aec4b3" stroke-width="2" fill="#648674"/>
+                <rect x="30" y="22" width="68" height="82" rx="20" fill="#12322b"/>
+                <circle cx="64" cy="63" r="25" stroke="#2e5647" stroke-width="4" fill="none"/>
+                <path d="M64 38a25 25 0 1 1-24 31" stroke="#d8f396" fill="none" stroke-width="4"/>
+                <path d="M47 62h9l4-10 7 22 5-12h9" stroke="#f2f8d7" fill="none" stroke-width="2.6"/>
+              </g>
+            </svg>
+            <h2>Watch auto-start</h2>
+            <p>Choose whose Apple Watch starts a workout on each machine. Up to two people per machine.</p>
+            <div id="assignments"></div>
+            <button id="assign" class="lime">Edit assignments</button>
+          </section>
+          <section class="paper compact" id="prize"></section>
+          <section class="paper connection" id="connection"></section>
+        </div>
+      </div>
+      <footer>Changes apply to this household. The settings page locks after 30 minutes of inactivity.</footer>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="dialog-title">
+    <form id="editor" autocomplete="off">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button class="bare" id="dismiss" type="button" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+      </div>
+      <div id="fields"></div>
+      <p id="errors" role="alert" hidden></p>
+      <div id="buttons"></div>
+    </form>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,27 @@
+[Unit]
+Description=Home Gym AirPlay 2 speaker, relayed to the trainer
+Wants=network-online.target avahi-daemon.service nqptp.service
+After=network-online.target avahi-daemon.service nqptp.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=shairport-sync
+Group=shairport-sync
+EnvironmentFile=/opt/homegym-airplay/etc/homegym-airplay.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B /opt/homegym-airplay/airplay2_relay.py --name ${HOMEGYM_SPEAKER_NAME} --allow ${HOMEGYM_TRAINER_ADDRESS} --interface ${HOMEGYM_NETWORK_INTERFACE}
+RuntimeDirectory=homegym-airplay
+RuntimeDirectoryMode=0750
+Restart=always
+RestartSec=3
+# 2 = a setting is missing. Trying again would not help.
+RestartPreventExitStatus=2
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

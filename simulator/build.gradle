@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+// Signed with the same debug key as the app's debug build: the app only talks to a simulator that has its own key.
+android {
+    namespace = 'local.locallift.pc.mcb.simulator'
+    compileSdk = 35
+    defaultConfig {
+        applicationId = 'local.locallift.pc.mcb.simulator'
+        minSdk = 23
+        targetSdk = 28
+        versionCode = 7
+        versionName = '7'
+    }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+        }
+        test {
+            java.srcDirs = ['test']
+            resources.srcDirs = ['../trainer-app/app/src/test/resources']
+        }
+    }
+    lint { disable 'ExpiredTargetSdkVersion', 'OldTargetApi' }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+}

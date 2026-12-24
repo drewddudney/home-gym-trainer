@@ -1,0 +1,7 @@
+<resources>
+    <string name="edit_lifter">Profile &amp; Account</string>
+    <string name="edit_partner">Partner</string>
+    <string name="practice_history_name">Practice history follows the exact lifter name.</string>
+    <string name="loading_sets">LOADING SETS   •   CANCEL</string>
+    <string name="retry_sets">SAVED SUMMARY   •   RETRY SETS</string>
+</resources>
