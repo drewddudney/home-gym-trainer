@@ -333,7 +333,7 @@ final class Drawer {
         if(c.by.length==0)return "No watches configured.";
         if(!c.why.isEmpty())return c.why+". Watches cannot link now.";
         int n=c.watches();
-        if(n==0)return "To link a watch, open Home Gym on it near the trainer. It links by itself, without pairing, and belongs to the person chosen in Home Gym on that person’s iPhone.";
+        if(n==0)return "To link a watch, open Home Gym on it near the trainer and choose which of these watches it is. It links by itself, without pairing.";
         if(c.by.length!=2)return n+" linked";
         return n==1?"To link the other watch, open Home Gym on it near the trainer."
                 :"Both watches are linked. In a partner workout each heart rate goes to its own profile, and the weight buttons work for whoever’s set it is.";
@@ -354,9 +354,9 @@ final class Drawer {
         void show(WatchCount.Watch w,boolean turn) {
             String name=WatchLink.get(a).wearerName(slot);
             boolean assigned=name!=null && !name.isEmpty();
-            if(!assigned)name="Slot "+slot;
+            if(!assigned)name="Watch "+(slot+1);
             int color=host.color(name),bpm=w==null?0:w.bpm(android.os.SystemClock.elapsedRealtime());
-            String text=!assigned?"Assign a wearer on your Home Gym server":w==null?"Open Home Gym on "+name+"’s watch":(w.name.isEmpty()?"Apple Watch":w.name)
+            String text=!assigned?"Assign a wearer on your Home Gym server":w==null?"Open Home Gym on "+name+"’s watch (Watch "+(slot+1)+")":(w.name.isEmpty()?"Apple Watch":w.name)
                     +(!w.linked?" · coming back":bpm>0?" · "+bpm+" bpm":"");
             String now=name+text+turn+color+(w!=null);
             if(now.equals(shown))return;

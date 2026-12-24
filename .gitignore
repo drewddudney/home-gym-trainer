@@ -11,4 +11,7 @@ trainer.json
 *.db
 *.sqlite*
 *.log
+xcuserdata/
+.build/
+.swiftpm/
 private/

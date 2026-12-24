@@ -52,6 +52,36 @@ public class WatchPacketsTest {
         }
         assertTrue(states+" states, "+cues+" cues",states>=200 && cues>=30);
     }
+    /** What the watch app writes. Its own tests make the same bytes from the same file. */
+    @Test public void everythingTheWatchAppWritesIsUnderstood() throws Exception {
+        JSONObject g=TestData.read("watch.json");
+        JSONArray sends=g.getJSONArray("sends");
+        int commands=0;
+        for(int i=0;i<sends.length();i++) {
+            JSONObject s=sends.getJSONObject(i);
+            byte[] b=bytes(s.getString("bytes"));
+            String at=s.toString();
+            if(s.has("command")) {
+                JSONArray a=s.getJSONArray("command");
+                WatchPackets.Command c=WatchPackets.command(b);
+                assertEquals(at,a.getInt(0),c.what);assertEquals(at,a.getInt(1),c.wearer);assertEquals(at,a.getInt(2),c.value);
+                assertFalse(at,c.on());
+                commands|=1<<c.what;
+            } else if(s.has("heart")) {
+                JSONArray a=s.getJSONArray("heart");
+                assertArrayEquals(at,new int[]{a.getInt(0),a.getInt(1)},WatchPackets.heart(b));
+            } else {
+                JSONArray a=s.getJSONArray("hello");
+                WatchPackets.Hello h=WatchPackets.hello(b);
+                assertEquals(at,a.getInt(0),h.wearer);assertEquals(at,0,h.kind);assertEquals(at,a.getString(1),h.name);
+            }
+        }
+        assertEquals("every command but weight on",(1<<WatchPackets.END+1)-2,commands);
+        JSONObject no=g.getJSONObject("refusals");
+        assertEquals(WatchPackets.NO_WORKOUT,no.getInt("notInWorkout"));assertEquals(WatchPackets.NOT_NOW,no.getInt("notNow"));
+        assertEquals(WatchPackets.FAILED,no.getInt("failed"));assertEquals(WatchPackets.UNKNOWN,no.getInt("unknown"));
+        assertEquals(WatchPackets.PARTNERS_SET,no.getInt("partnersSet"));
+    }
     @Test public void theServiceIsTheOneTheWatchLooksFor() throws Exception {
         JSONObject g=TestData.read("watch.json");
         assertEquals(g.getString("service"),WatchPackets.id(WatchPackets.SERVICE).toString());

@@ -456,7 +456,26 @@ def watch_link():
     return {'service': ids % 1, 'characteristics': [{'id': ids % digit, 'properties': ways, 'permissions': 1 if ways & read else 16, 'tells': bool(ways & notify)}
                                                     for digit, ways in sorted(ports.items())], 'steps': steps, 'asks': asks,
             'on': {'optIn': '080101', 'live': live.hex(), 'challenge': challenge.hex(), 'on': (bytes((10, 1, 1)) + proof).hex(), 'off': '04020100',
-                   'pause': '040301', 'oldOn': '04020101'}}
+                   'pause': '040301', 'oldOn': '04020101'}, 'sends': watch_sends(),
+            'refusals': {'notInWorkout': 128, 'notNow': 129, 'failed': 130, 'unknown': 131, 'partnersSet': 132}}
+
+
+def watch_sends():
+    """What the watch app writes, and what it means. Its own tests (watch-app/LiftCore) read this too: they must make these bytes."""
+    made = []
+    for wearer in (0, 1):
+        for halves in (0, 10, 105, 400, 800):                          # half pounds
+            made.append({'command': [1, wearer, halves], 'bytes': struct.pack('<BBBH', 4, 1, wearer, halves).hex()})
+        made.append({'command': [2, wearer, 0], 'bytes': bytes((4, 2, wearer, 0)).hex()})
+        for what in (3, 4, 5, 6, 7, 8, 9, 10, 12):
+            made.append({'command': [what, wearer, 0], 'bytes': bytes((4, what, wearer)).hex()})
+        for calories in (0, 1, 313, 5000):
+            made.append({'command': [11, wearer, calories], 'bytes': struct.pack('<BBBH', 4, 11, wearer, calories).hex()})
+        for beats in (30, 128, 230):
+            made.append({'heart': [wearer, beats], 'bytes': bytes((1, wearer, beats)).hex()})
+        for name in ('', 'Apple Watch', 'Sam\u2019s watch', '\u00e9' * 20):
+            made.append({'hello': [wearer, name], 'bytes': (bytes((7, wearer, 0)) + name.encode()).hex()})
+    return made
 
 
 def main():

@@ -31,8 +31,9 @@ An app and a small server that run a wall-mounted cable trainer from your own ho
 - **Yours:** everything is saved on the trainer and on a computer in your home. If the network drops, you keep lifting and
   it catches up later.
 - **Music (optional):** the trainer shows up as an AirPlay speaker, with lights and lyrics that follow the song.
+- **Apple Watch (optional):** heart rate on the trainer, and the weight, pause, skip and music on your wrist.
 
-No coaches, no classes, no videos. The phone, watch and bike apps that can talk to the server aren't part of this repository.
+No coaches, no classes, no videos. The phone and bike apps that can talk to the server aren't part of this repository.
 
 ## What is in here
 
@@ -43,6 +44,7 @@ No coaches, no classes, no videos. The phone, watch and bike apps that can talk 
 | `starter/` | Our movements, starter workouts and programs. Easy to read and to extend |
 | `simulator/` | A stand-in for the trainer's motor service, so you can try everything on a computer |
 | `extras/airplay/` | Optional music part for a small Linux computer such as a Raspberry Pi |
+| `watch-app/` | Optional Apple Watch app. You build it yourself with Xcode: [watch-app/README.md](watch-app/README.md) |
 | `docs/` | Setting up the server, the trainer, and how it works |
 
 ## Try it on a computer first
@@ -84,6 +86,7 @@ Don't send anything taken from the maker's app, website or videos.
     cd server      && python3 -m unittest discover -s tests && python3 -m unittest discover -s companion/tests
     cd trainer-app && ./gradlew :app:testDebugUnitTest :simulator:testDebugUnitTest
     python3 trainer-app/tools/try_it.py          # the whole app on an emulator, about ten minutes
+    cd watch-app/LiftCore && swift test          # what the watch says and understands; a Mac with Xcode
 
 None of them needs a trainer. Whatever changes a weight or how weight goes on and off needs a test that fails without the change.
 

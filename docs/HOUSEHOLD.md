@@ -19,7 +19,7 @@ Run all commands from the top folder of this repository.
 - `--trainer-serial`: what `adb shell getprop ro.serialno` prints. Workouts are only accepted from this trainer. For the
   emulator it is `test-tablet`. Don't have it yet? Leave it out and add it later, with the server stopped:
   `python3 server/manage_gym.py --data ~/home-gym-data trainer YOUR_SERIAL`
-- `--trainer-only`: no access for phones. That can come later, see step 4.
+- `--trainer-only`: no access for phones. That can come later, see step 5.
 
 Everybody begins with the same 63 movements, eight short workouts and three programs, and with no weights: see
 [MOVEMENTS.md](MOVEMENTS.md).
@@ -66,7 +66,15 @@ listens on its own computer. Never open the port to your network or the internet
 
 How the app gets onto the trainer is in [TRAINER.md](TRAINER.md).
 
-## 4. Phones, watches and bikes (optional)
+## 4. Watches (optional)
+
+An Apple Watch links to the trainer over Bluetooth and needs neither a phone nor this server while you lift. The app is in
+[watch-app](../watch-app/README.md). Each machine has two places for watches, and you choose who gets them. The first name is
+`Watch 1` in the watch app and the second is `Watch 2`; a dash leaves a place empty:
+
+    python3 server/manage_gym.py --data ~/home-gym-data slots --trainer Alex Sam
+
+## 5. Phones and bikes (optional)
 
 Nothing on the trainer needs this. The apps for them aren't part of this repository, but the interface is, and it's
 described in [server/companion/README.md](../server/companion/README.md). It is a second service with its own port, and
@@ -96,8 +104,7 @@ There you add and rename people, make a key for a phone, choose whose workouts i
 code that works once for ten minutes, and take a key back when a phone gets lost. Taking it back can't delete what is
 already on that phone.
 
-A watch can start by itself when it hears over Bluetooth that its person is lifting. Each machine has two places for that.
-You choose who gets them.
+You also choose there who gets the two places for watches on each machine.
 
 ## The same without a browser
 
