@@ -62,7 +62,7 @@ You don't need a trainer for this. You need Python 3.11 or newer, JDK 17 and the
 Only if you are used to working with `adb` and root, and only after reading [SAFETY.md](SAFETY.md). The app starts **read-only**. Each step
 towards real weight has to be proven before the next one opens. The steps are in [docs/TRAINER.md](docs/TRAINER.md).
 
-It works with: second-generation Android 6 trainers with the `mt8163` board and the motor service `com.riptlabs.mcb.service`
+**Only for the first Tonal ("Tonal 1"), not for Tonal 2.** It expects Android 6, the `mt8163` board and the motor service `com.riptlabs.mcb.service`
 that is already on them. The app never replaces that service and never writes firmware.
 
 ## Your data

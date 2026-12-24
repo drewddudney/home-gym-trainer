@@ -20,7 +20,7 @@ installation. There is no switch to jump over a stage.
 
 ## What you need
 
-- **A second-generation Android 6 trainer** (`mt8163`) with the motor service `com.riptlabs.mcb.service` and the motor board `500-0102` with
+- **A first Tonal ("Tonal 1")**, the one with Android 6 (`mt8163`). Not a Tonal 2. It has to come with the motor service `com.riptlabs.mcb.service` and the motor board `500-0102` with
   firmware `5.2.18.0`. The tool and the app check this and refuse everything else. If yours is different, please stop here: the
   messages to the motor may mean something else on it.
 - **Root on the trainer**, with `su -c "command"` working from `adb shell`. How to get it isn't part of this project. Make a full backup of
