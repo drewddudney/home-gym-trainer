@@ -22,6 +22,31 @@ An app and a small server that run a wall-mounted cable trainer from your own ho
 </p>
 <p align="center"><sub>Taken on an emulator with simulated weight. Alex and Sam are made up.</sub></p>
 
+**Beat a best** and it takes over the whole screen. One-rep max, power, volume, or several at once:
+
+<p align="center">
+  <img src="docs/pictures/moving/best-one-rep-max.webp" width="24%" alt="A new best in your one-rep max: the number cracks the screen">
+  <img src="docs/pictures/moving/best-power.webp" width="24%" alt="A new best in power: lightning strikes">
+  <img src="docs/pictures/moving/best-volume.webp" width="24%" alt="A new best in volume: water rises over your old best">
+  <img src="docs/pictures/moving/best-several.webp" width="24%" alt="Several new bests at once: they land one after another and end in fireworks">
+</p>
+
+**Play music** and the workout moves with it. Eight lights: Pulse, Disco, Flight, Edge, Band, Keys, Strings and Drums:
+
+<p align="center">
+  <img src="docs/pictures/moving/light-pulse.webp" width="24%" alt="The light Pulse moving to a beat">
+  <img src="docs/pictures/moving/light-disco.webp" width="24%" alt="The light Disco moving to a beat">
+  <img src="docs/pictures/moving/light-flight.webp" width="24%" alt="The light Flight moving to a beat">
+  <img src="docs/pictures/moving/light-edge.webp" width="24%" alt="The light Edge moving to a beat">
+</p>
+<p align="center">
+  <img src="docs/pictures/moving/light-band.webp" width="24%" alt="The light Band moving to a beat">
+  <img src="docs/pictures/moving/light-keys.webp" width="24%" alt="The light Keys moving to a beat">
+  <img src="docs/pictures/moving/light-strings.webp" width="24%" alt="The light Strings moving to a beat">
+  <img src="docs/pictures/moving/light-drums.webp" width="24%" alt="The light Drums moving to a beat">
+</p>
+<p align="center"><sub>Drawn by the app's own code, with made-up numbers and a made-up beat.</sub></p>
+
 ## What you get
 
 - **Lift:** free lift, your own workouts, weight modes, a rep counter, rest timer, records and a "ghost" of your last time.
