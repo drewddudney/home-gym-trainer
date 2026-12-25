@@ -229,10 +229,10 @@ public class LiftScreenTest {
         LiftView v=view(LiftView.Stage.GAP,t);
         v.turns=new ArrayList<>(Arrays.asList(before,t,later));
         t.records=Arrays.asList(Records.STRENGTH,Records.POWER,Records.VOLUME);
-        String[][] cards=LiftFlow.records(v,t);
-        assertEquals("[Strength (1RM), "+(int)Math.floor(100/RepCounter.curve(2))+", lb]",Arrays.toString(cards[0]));
-        assertEquals("[Power, 113, W]",Arrays.toString(cards[1]));
-        assertEquals("this set and the one before it in the block","[Block volume, 400, lb]",Arrays.toString(cards[2]));
+        Trophy.Card[] cards=LiftFlow.records(v,t);
+        assertEquals("One-rep max "+(int)Math.floor(100/RepCounter.curve(2))+" lb after 0",cards[0].toString());
+        assertEquals("Power 113 W after 0",cards[1].toString());
+        assertEquals("this set and the one before it in the block","Block volume 400 lb after 0",cards[2].toString());
     }
     @Test public void theListOfMovementsCanBeSearchedAndFiltered() throws Exception {
         JSONObject about=new JSONObject("{\"onMachine\":true,\"onMachineInfo\":{\"accessory\":\"StraightBar\"},\"offMachineAccessories\":[\"Bench\"],\"bodyRegion\":\"UpperBody\",\"muscleGroups\":[\"Chest\",\"Triceps\"],\"pushPull\":\"Push\",\"skillLevel\":2}");

@@ -51,7 +51,7 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
     private LiftMenu menu;                             // over the running workout, see menu()
     private int finishAfterRack;                      // FINISH on the menu while lifting
     private LiftSheet.ModesPage modes;
-    private View sheet,cheer;                          // cheer: records of the last set, for three seconds
+    private View sheet,cheer;                          // cheer: records of the last set, for a few seconds
     private int cheered;
     private FrameLayout last,badge;
     private View shy;                              // hidden while RESUME WORKOUT is there
@@ -432,33 +432,33 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
         // Clear older sheets on entry. End and Discard on the trouble page need to survive readings.
         return stuck || (v.stage==LiftView.Stage.TROUBLE?shown!=LiftPause.Page.TROUBLE:v.weightOn);
     }
-    /** Records of the set that was just saved, over the dial for three seconds. The next weight takes them away, or a tap, which opens the menu as always. */
+    /** Records of the set that was just saved, over the whole screen, a few seconds each. The next weight takes them away, or a tap. */
     private void celebrate(LiftView v) {
         LiftTurn t=v.weightOn || pause.page()!=LiftPause.Page.NONE || menu!=null || sheet!=null || modes!=null?null:LiftHud.lastDone(v);
         if(t==null || t.id==cheered || t.records==null || t.records.isEmpty())return;
         cheered=t.id;
         if(wall()-t.endedWallMs>CHEER_MS)return;       // an older set, seen again after a pause or a restart
         calm();
-        cheer=GymScreen.place(layer.stage,Trophy.create(a,records(v,t),LiftHud.here(v)>1?v.workout.names[t.lifter]:"",this::calm),0,0,1080,1920);
-        cheer.setOnClickListener(x->menu());
+        cheer=GymScreen.place(layer.stage,Trophy.create(a,records(v,t),LiftHud.here(v)>1?v.workout.names[t.lifter]:"",this::calm).over(hud),0,0,1080,1920);
         hud.hush(true);
     }
     private void calm(){if(cheer!=null){layer.stage.removeView(cheer);cheer=null;if(hud!=null)hud.hush(false);}}
-    /** {caption, number, unit} of every record of a set. */
-    static String[][] records(LiftView v,LiftTurn t) {
+    /** Every record of a set, with what it has beaten. */
+    static Trophy.Card[] records(LiftView v,LiftTurn t) {
+        Records.Standing old=Records.standing(v.workout,v.turns,t);
         Records.Done now=Records.done(v.workout,t,Collections.<RepResult>emptyList());
-        List<String[]> all=new ArrayList<>();
+        List<Trophy.Card> all=new ArrayList<>();
         for(String what:t.records) {
-            if(what.equals(Records.STRENGTH))all.add(new String[]{"Strength (1RM)",LiftHud.thousands((long)Math.floor(now.strength)),"lb"});
-            else if(what.equals(Records.POWER))all.add(new String[]{"Power",LiftHud.thousands(Math.round(now.power*LiftHud.METRIC)),"W"});
+            if(what.equals(Records.STRENGTH))all.add(new Trophy.Card(RecordLight.Kind.STRENGTH,"One-rep max",(long)Math.floor(now.strength),old==null?0:(long)Math.floor(old.strength),"lb"));
+            else if(what.equals(Records.POWER))all.add(new Trophy.Card(RecordLight.Kind.POWER,"Power",Math.round(now.power*LiftHud.METRIC),old==null?0:Math.round(old.power*LiftHud.METRIC),"W"));
             else {
                 double sum=now.volume;                 // the whole block counts
                 for(LiftTurn o:v.turns)if(o!=t && o.lifter==t.lifter && o.block==t.block && o.status==LiftTurn.Status.DONE && o.movementId.equals(t.movementId) && o.endedWallMs<=t.endedWallMs)
                     sum+=Records.done(v.workout,o,Collections.<RepResult>emptyList()).volume;
-                all.add(new String[]{"Block volume",LiftHud.thousands((long)Math.floor(sum)),"lb"});
+                all.add(new Trophy.Card(RecordLight.Kind.VOLUME,"Block volume",(long)Math.floor(sum),old==null?0:(long)Math.floor(old.volume),"lb"));
             }
         }
-        return all.toArray(new String[0][]);
+        return all.toArray(new Trophy.Card[0]);
     }
     /** TalkBack reads the page on top only, not the dial and buttons that lie dark behind it. */
     private void cover() {

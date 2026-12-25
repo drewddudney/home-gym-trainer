@@ -17,7 +17,7 @@ public class UpdateTest {
     // ---- the news and its words
     private static JSONObject answer(String state) throws Exception {
         return new JSONObject().put("state",state).put("checking",false).put("why","").put("checkedAt","2030-01-01T12:00:00.000Z")
-                .put("version","0.18.0").put("code",38).put("size",1000).put("sha256",hash(new byte[0])).put("motorRevision",1).put("server","1.1")
+                .put("version","0.18.0").put("code",38).put("size",1000).put("sha256",hash(new byte[0])).put("motorRevision",MotorCode.REVISION).put("server","1.1")
                 .put("notes",new JSONArray().put("A quieter rest page"));
     }
     private static String hash(byte[] data) throws Exception {return UpdateFile.hex(MessageDigest.getInstance("SHA-256").digest(data));}
@@ -28,7 +28,7 @@ public class UpdateTest {
         assertEquals("Install",n.button());
         assertEquals("0.18.0 is ready",n.line("0.17.4"));
         assertFalse(n.limitFalls());
-        assertTrue(UpdateNews.read(answer("ready").put("motorRevision",2),35).limitFalls());
+        assertTrue(UpdateNews.read(answer("ready").put("motorRevision",MotorCode.REVISION+1),35).limitFalls());
         assertEquals(UpdateNews.Step.NONE,UpdateNews.read(answer("ready"),38).step);          // never the same or an older one
         assertEquals(UpdateNews.Step.NONE,UpdateNews.read(answer("ready"),40).step);
         assertEquals(UpdateNews.Step.LOOKING,UpdateNews.read(answer("ready").put("checking",true),35).step);

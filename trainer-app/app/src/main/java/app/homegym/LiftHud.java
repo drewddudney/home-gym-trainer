@@ -650,8 +650,8 @@ final class LiftHud extends FrameLayout {
         refresh();
         picture(v);
     }
-    /** The record card stands where the words in the middle are: they wait until it has gone. */
-    void hush(boolean on){middle.setAlpha(on?0:1);rest.hush(on);}
+    /** The record page covers everything: the words in the middle and the lights of the music wait until it has gone. */
+    void hush(boolean on){middle.setAlpha(on?0:1);lights.glow.setAlpha(on?0:1);rest.hush(on);}
     /** Called for every new view and ten times a second for the clocks. */
     void refresh() {
         LiftView v=view;

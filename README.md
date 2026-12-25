@@ -28,6 +28,7 @@ An app and a small server that run a wall-mounted cable trainer from your own ho
 - **Together:** two people take turns on one machine, each with their own weights and history.
 - **Plan:** a workout builder, eight short workouts, three programs of four weeks and 63 movements with drawings of our own.
 - **Look back:** history, volume, records and which muscles you worked.
+- **New bests:** beat your one-rep max, power or volume and it takes over the whole screen, with a different animation for each.
 - **Yours:** everything is saved on the trainer and on a computer in your home. If the network drops, you keep lifting and
   it catches up later.
 - **Music (optional):** the trainer shows up as an AirPlay speaker, with lights and lyrics that follow the song.

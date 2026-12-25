@@ -55,27 +55,35 @@ final class Records {
 
     /** What this set has earned so far. earlier: sets of this workout or later ones than the server's, without this one. */
     static List<String> earned(Past past,List<Done> earlier,Done set,boolean drop) {
-        int sets=past.sets;
-        double strength=past.strength,power=past.power,volume=past.volume,before=0;
-        Map<String,Double> blocks=new HashMap<>();
-        for(Done d:earlier) {
-            if(!d.movement.equals(set.movement))continue;
-            if(d.at>past.last)sets++;
-            strength=Math.max(strength,d.strength);power=Math.max(power,d.power);
-            if(d.block.equals(set.block))before+=d.volume;
-            else {
-                double sum=d.volume+(blocks.containsKey(d.block)?blocks.get(d.block):0);
-                blocks.put(d.block,sum);
-                volume=Math.max(volume,sum);
-            }
-        }
-        if(sets+1<FEW)return NONE;
+        Standing s=new Standing(past,earlier,set);
+        if(s.sets+1<FEW)return NONE;
         List<String> out=new ArrayList<>();
-        if(!drop && Math.floor(set.strength)>strength)out.add(STRENGTH);
-        if(Math.floor(set.power)>power)out.add(POWER);
-        boolean had=sets>=FEW && Math.floor(before)>volume;    // once in a block
-        if(!had && Math.floor(before+set.volume)>volume)out.add(VOLUME);
+        if(!drop && Math.floor(set.strength)>s.strength)out.add(STRENGTH);
+        if(Math.floor(set.power)>s.power)out.add(POWER);
+        boolean had=s.sets>=FEW && Math.floor(s.before)>s.volume;    // once in a block
+        if(!had && Math.floor(s.before+set.volume)>s.volume)out.add(VOLUME);
         return out;
+    }
+    /** What there was to beat when this set began. before: what the block had by then. */
+    static final class Standing {
+        final int sets;final double strength,power,volume,before;
+        Standing(Past past,List<Done> earlier,Done set) {
+            int sets=past.sets;
+            double strength=past.strength,power=past.power,volume=past.volume,before=0;
+            Map<String,Double> blocks=new HashMap<>();
+            for(Done d:earlier) {
+                if(!d.movement.equals(set.movement))continue;
+                if(d.at>past.last)sets++;
+                strength=Math.max(strength,d.strength);power=Math.max(power,d.power);
+                if(d.block.equals(set.block))before+=d.volume;
+                else {
+                    double sum=d.volume+(blocks.containsKey(d.block)?blocks.get(d.block):0);
+                    blocks.put(d.block,sum);
+                    volume=Math.max(volume,sum);
+                }
+            }
+            this.sets=sets;this.strength=strength;this.power=power;this.volume=volume;this.before=before;
+        }
     }
 
     /** The set as the server will read it: the last rep's setting with all reps. open = reps that are not in a part yet. */
@@ -122,10 +130,20 @@ final class Records {
         Shelf s=t.lifter<0 || !t.onMachine() || !t.rules.counts?null:shelves.get(w.uids[t.lifter]);
         if(s==null || s.past==null)return NONE;
         Past past=s.past.get(t.movementId);
+        return earned(past==null?Past.NOTHING:past,earlier(s,w,turns,t),now,t.modes.spotter==LoadSpec.DROP);
+    }
+    private static List<Done> earlier(Shelf s,Workout w,List<LiftTurn> turns,LiftTurn t) {
         List<Done> earlier=new ArrayList<>(s.own);
         for(LiftTurn o:turns)if(o!=t && o.lifter==t.lifter && o.status==LiftTurn.Status.DONE && o.movementId.equals(t.movementId) && o.reps()>0)
             earlier.add(done(w,o,Collections.<RepResult>emptyList()));
-        return earned(past==null?Past.NOTHING:past,earlier,now,t.modes.spotter==LoadSpec.DROP);
+        return earlier;
+    }
+    /** The bests this set was up against, null = not known. */
+    static synchronized Standing standing(Workout w,List<LiftTurn> turns,LiftTurn t) {
+        Shelf s=t.lifter<0?null:shelves.get(w.uids[t.lifter]);
+        if(s==null || s.past==null)return null;
+        Past past=s.past.get(t.movementId);
+        return new Standing(past==null?Past.NOTHING:past,earlier(s,w,turns,t),done(w,t,Collections.<RepResult>emptyList()));
     }
     /** Changes when other numbers came in. */
     static int news(){return news;}
