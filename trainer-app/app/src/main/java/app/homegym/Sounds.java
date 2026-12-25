@@ -9,10 +9,17 @@ import android.os.HandlerThread;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
-/** Short tones, computed here: no sound files. They follow the trainer's media volume, so volume 0 is silence. */
+/** The short sounds of a workout: files of the app, or tones computed here where there is none. The alarm is always computed.
+ *  They follow the trainer's media volume, so volume 0 is silence. */
 final class Sounds {
     private static final String TAG="HomeGymSound";
     static final int RATE=44100;
@@ -20,10 +27,12 @@ final class Sounds {
     private static final long LATE_MS=400;
     private final HandlerThread thread=new HandlerThread("cues",Process.THREAD_PRIORITY_AUDIO);
     private final Handler work;
+    private final Context context;
     private final Map<Cue,AudioTrack> ready=new EnumMap<>(Cue.class);     // only on "cues"
     private volatile float level=1;
 
     Sounds(Context c) {
+        context=c.getApplicationContext();
         thread.start();
         work=new Handler(thread.getLooper());
         for(Cue cue:Cue.values())work.post(()->load(cue));                // the first beep must not wait for its tone
@@ -44,7 +53,9 @@ final class Sounds {
     private AudioTrack load(Cue cue) {
         AudioTrack t=ready.get(cue);
         if(t!=null)return t;
-        short[] pcm=tone(cue);
+        short[] pcm=cue==Cue.ALARM?null:file(cue);
+        Log.i(TAG,"LOADED "+cue+(pcm==null?" tone":" file"));
+        if(pcm==null)pcm=tone(cue);
         t=new AudioTrack(AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
                 pcm.length*2,AudioTrack.MODE_STATIC);
         if(t.write(pcm,0,pcm.length)!=pcm.length || t.getState()!=AudioTrack.STATE_INITIALIZED) {
@@ -54,6 +65,36 @@ final class Sounds {
         }
         ready.put(cue,t);
         return t;
+    }
+    static String name(Cue cue){return cue.name().toLowerCase(Locale.US)+".wav";}
+    private short[] file(Cue cue) {
+        try(InputStream in=context.getAssets().open("cues/"+name(cue))) {
+            ByteArrayOutputStream all=new ByteArrayOutputStream();
+            byte[] part=new byte[16384];
+            for(int n;(n=in.read(part))>0;)all.write(part,0,n);
+            return pcm(all.toByteArray());
+        } catch(IOException | RuntimeException none){return null;}
+    }
+    /** The samples of a WAV file, null unless it is 16 bit, one channel, at RATE. */
+    static short[] pcm(byte[] wav) {
+        ByteBuffer b=ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN);
+        if(wav.length<44 || b.getInt(0)!=0x46464952 || b.getInt(8)!=0x45564157)return null;       // RIFF, WAVE
+        boolean fits=false;
+        for(int at=12;at+8<=wav.length;) {
+            int id=b.getInt(at),size=b.getInt(at+4);
+            at+=8;
+            if(size<0 || size>wav.length-at)return null;
+            if(id==0x20746d66)fits=size>=16 && b.getShort(at)==1 && b.getShort(at+2)==1 && b.getInt(at+4)==RATE && b.getShort(at+14)==16;     // "fmt "
+            if(id==0x61746164) {                                                            // data
+                if(!fits || size<2)return null;
+                short[] pcm=new short[size/2];
+                b.position(at);
+                b.asShortBuffer().get(pcm);
+                return pcm;
+            }
+            at+=size+(size&1);
+        }
+        return null;
     }
     private void sound(Cue cue,long asked) {
         long late=SystemClock.elapsedRealtime()-asked;
@@ -83,6 +124,7 @@ final class Sounds {
             case SET_START:  return new double[][]{{523,0,120,.4},{784,100,220,.42}};
             case SET_END:    return new double[][]{{784,0,120,.4},{523,100,260,.42}};
             case WEIGHT_ON:  return new double[][]{{294,0,150,.5},{440,110,260,.5}};
+            case WEIGHT_FULL:return new double[][]{{392,0,110,.42},{784,0,260,.36}};
             case WEIGHT_OFF: return new double[][]{{440,0,150,.5},{294,110,260,.5}};
             case WEIGHT_SET: return new double[][]{{1175,0,60,.3}};
             case TICK:       return new double[][]{{740,0,90,.42}};

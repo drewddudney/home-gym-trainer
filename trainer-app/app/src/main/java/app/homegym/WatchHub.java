@@ -21,7 +21,13 @@ import app.homegym.WatchPackets.Live;
  *  looks around for a second and a half. So: one advertisement, never a second. When the last link ends it is renewed
  *  at once, before the watch looks. After two links in a row that did not last it is off the air for eight seconds first,
  *  and less and less often. Beside a link it is left alone, but for a watch that tries in vain, never while anybody has
- *  just linked or lifts. */
+ *  just linked or lifts.
+ *
+ *  The trainer bears three links, seen on a real one. A fourth dies within a second, and the advertisement it came through is
+ *  dead from then on: nobody gets in until there is a fresh one. Two phones that keep their links would leave room for one
+ *  watch. And the more links, the more of them drop. So where stopping costs nobody a link (WatchRadio.quiet) the
+ *  advertisement is on air only as long as somebody who lifts is missing, and phones, which need the link only to hear that a
+ *  workout began or ended, are sent away once everybody is here or when they take a watch's place. */
 final class WatchHub implements WatchRadio.Ear {
     interface World {
         long now();                                // elapsedRealtime
@@ -52,6 +58,12 @@ final class WatchHub implements WatchRadio.Ear {
             OURS_MS=500,                           // what ends so soon after a stopped advertisement ended by it
             AWAY_MS=45000,AWAY_AGAIN_MS=300000,    // a watch of this workout that does not even try
             BACK_MS=6000,                          // away for less than this it still counts as here
+            ROOM=3,GUEST_MS=3000,                  // so many links; by then a watch has asked for more than a phone does
+            OPENING_MS=20000,                      // a phone wakes its watch in the first seconds of a workout: not sent away before
+            SETTLED_MS=4000,HANG_MS=800,           // after the last watch linked it goes off the air, and then the phones go
+            NEVER_MS=180000,GONE_MS=300000,        // a watch that never came, one that left: not waited for any longer than this
+            SHOWN_MS=15000,EVERY_MS=120000,        // but it may still come: on air for so long, so often
+            GAP_MS=500,STOPPED_MS=900,             // between a quiet stop and the next start; what ends so soon after one ended by it
             LIVE_MS=250,SENT_MS=300,LATE_MS=2000,CUE_MS=1000,TICK_MS=1000,ANSWER_MS=10000,RECOVERED_MS=60000;
     private static final int[] SHARED={0,60000,120000,300000},IDLE={60000,120000,300000},
             FAILED={5000,15000,30000,60000,120000,300000};
@@ -67,6 +79,7 @@ final class WatchHub implements WatchRadio.Ear {
         final String address;
         final long since;
         boolean held,stands,greeted,asked,patient,connected;
+        boolean sent;                              // sent away by us
         volatile boolean closed,conflict;           // only read off-thread, never inferred from a remembered name
         long gap;
         int wearer=-1,kind=-1,bpm,told;            // told: 1<<digit of what it listens to
@@ -113,6 +126,11 @@ final class WatchHub implements WatchRadio.Ear {
     private final long[] leftAt=new long[people];  // 0 = here or never seen
     private final int[] drops=new int[people],asked=new int[people],beats=new int[people];
     private long openAt=-1;                        // since when the workout is open
+    private final long[] joined=new long[people];  // since when somebody lifts in it
+    private boolean hidden,crowded;                // off the air on purpose; a fourth link has killed the advertisement
+    private long stoppedAt=-STOPPED_MS;            // the last quiet stop beside links
+    private int stops,cuts;                        // those, and the links that ended with one
+    private final Map<String,Boolean> guests=new LinkedHashMap<String,Boolean>(){@Override protected boolean removeEldestEntry(Map.Entry<String,Boolean> e){return size()>NAMES;}};
 
     WatchHub(World w,WatchRadio radio){this(w,radio,new Rules());}
     WatchHub(World w,WatchRadio radio,Rules rules){this.w=w;this.radio=radio;this.rules=rules;}
@@ -122,8 +140,10 @@ final class WatchHub implements WatchRadio.Ear {
     /** At most four pictures a second; the last one always arrives. */
     void show(Live v) {
         if(v.generation!=live.generation)for(Link l:links.values())l.invalidate();
+        int before=openAt>=0?live.people:0;
         live=v;
         if(v.open!=(openAt>=0)){openAt=v.open?w.now():-1;Arrays.fill(asked,0);}
+        for(int i=0;i<people;i++)if((v.people>>i&1)!=0 && (before>>i&1)==0)joined[i]=w.now();
         long wait=putAt+LIVE_MS-w.now();
         if(wait<=0)put();
         else if(!putting){putting=true;w.later(put,wait);}
@@ -222,13 +242,14 @@ final class WatchHub implements WatchRadio.Ear {
     @Override public void ready() {
         ready=true;why="";advert=0;used=false;startAt=0;failures=step=sharedStep=idle=0;sharedAt=-1;
         rows.clear();ended.clear();
+        hidden=crowded=false;stops=cuts=0;
         w.cancel(tick);
         tick.run();
     }
     @Override public void gone(String reason) {
         why=reason;
         if(ready || !links.isEmpty())w.journal("HR_BRIDGE_OFF "+reason+" links="+links.size());
-        ready=sending=false;advert=0;
+        ready=sending=hidden=false;advert=0;
         w.cancel(tick);w.cancel(late);w.cancel(look);
         for(Link l:links.values()){l.closed=true;l.invalidate();if(l.watch())leftAt[l.wearer]=w.now();}
         links.clear();outbox.clear();
@@ -248,6 +269,7 @@ final class WatchHub implements WatchRadio.Ear {
         if(links.containsKey(address))return;          // holding a link is answered like this too
         link(address).connected=status==0;
         used=true;idle=0;
+        if(links.size()>ROOM)crowded=true;
         w.journal("HR_BRIDGE_WATCH connected status="+status+" "+address+" links="+links.size()+" adverts="+(advert>0?1:0));
         count();
     }
@@ -268,15 +290,19 @@ final class WatchHub implements WatchRadio.Ear {
         Link l=links.remove(address);
         if(l!=null) {
             l.closed=true;l.invalidate();
+            if(l.held && !l.sent && now-stoppedAt<STOPPED_MS && l.since<stoppedAt) {
+                cuts++;
+                if(!quiet())w.journal("HR_BRIDGE_NOT_QUIET cuts="+cuts+" stops="+stops);
+            }
             if(now-l.since>=rules.shortMs)rows.remove(address);
-            else if(now-silentAt>OURS_MS)rows.put(address,new long[]{row(address)+1,now});
-            ended.put(address,now);
+            else if(!l.sent && now-silentAt>OURS_MS)rows.put(address,new long[]{row(address)+1,now});
+            if(!l.sent)ended.put(address,now);
             for(Iterator<Note> i=outbox.iterator();i.hasNext();)if(i.next().address.equals(address))i.remove();
             if(l.watch() && of(l.wearer)==null) {
                 leftAt[l.wearer]=now;drops[l.wearer]++;
                 w.journal("HR_BRIDGE_WATCH_GONE slot "+l.wearer+" \""+l.name+"\"");
             }
-            if(links.isEmpty()){quietAt=now;w.cancel(look);w.later(look,rules.quiet);}
+            if(links.isEmpty() || l.watch() && quiet()){quietAt=now;w.cancel(look);w.later(look,rules.quiet);}
         }
         w.journal("HR_BRIDGE_WATCH disconnected status="+status+" "+address+" links="+links.size()+" adverts="+(advert>0?1:0)
                 +(l==null?"":" ms="+(now-l.since)+(l.held?"":" no request")+(l.beatAt==0?"":" silent="+(now-l.beatAt)+" gap="+l.gap+(l.patient?" patient":""))));
@@ -423,6 +449,7 @@ final class WatchHub implements WatchRadio.Ear {
         if(l.wearer!=h.wearer || l.kind!=h.kind){l.beatAt=l.gap=0;l.bpm=0;}
         l.greeted=true;l.wearer=h.wearer;l.kind=h.kind;l.name=h.name;
         known.remove(l.address);known.put(l.address,l);
+        guests.remove(l.address);
         if(l.watch())arrived(l);
         w.journal("HR_BRIDGE_HELLO slot "+h.wearer+" \""+h.name+"\" "+l.address+" links="+links.size());
         news();
@@ -466,7 +493,7 @@ final class WatchHub implements WatchRadio.Ear {
             Link l=of(i),shown=l==null?last[i]:l;
             by[i]=new WatchCount.Watch(shown.name,shown.since,shown.bpm,shown.beatAt,drops[i],l!=null);
         }
-        w.count(new WatchCount(ready && advert==2,why,by,others));
+        w.count(new WatchCount(ready && (advert==2 || hidden),why,by,others));
     }
 
     // ---- the one advertisement
@@ -478,33 +505,88 @@ final class WatchHub implements WatchRadio.Ear {
         for(Link l:links.values())if(now-l.since>=rules.shortMs)rows.remove(l.address);
         for(Iterator<long[]> i=rows.values().iterator();i.hasNext();)if(now-i.next()[1]>rules.window)i.remove();
         for(Iterator<Long> i=ended.values().iterator();i.hasNext();)if(now-i.next()>=TRIES_TO_MS)i.remove();
-        if(advert==0){if(now>=startAt && calm(now))start("start");return;}
+        if(openAt>=0 && now-openAt>=OPENING_MS && links.size()>=ROOM && awaited(now)>=0)sendAway("room");
+        if(hidden) {
+            if(hide(now)){if(now-stoppedAt>=HANG_MS)sendAway("all here");return;}
+            hidden=false;
+            start("show");
+            return;
+        }
+        if(advert==0){if(now>=startAt && (quiet() || calm(now)))start("start");return;}
         if(advert==1 && now-advertAt>ANSWER_MS){advert=2;w.journal("HR_BRIDGE_ADVERTISING #"+adverts+" no answer, taken as on air");}
         if(advert!=2)return;
+        if(hide(now)) {
+            w.journal("HR_BRIDGE_ADVERT_HIDDEN links="+links.size()+" after="+(now-advertAt)/1000+" s");
+            silence(now);
+            hidden=true;
+            count();
+            return;
+        }
         if(rows.isEmpty())step=0;
         if(sharedStep>0 && rows.isEmpty() && missing(now,0)<0 && now-sharedAt>RECOVERED_MS)sharedStep=0;
         String reason=stale(now);
         if(reason==null)return;
         int pause=reason.equals("storm") && links.isEmpty() && (Integer.bitCount(live.people)<2 || step>rules.both)?rules.pause:0;
         w.journal("HR_BRIDGE_ADVERT_RENEW "+reason+" links="+links.size()+" row="+row()+" step="+(links.isEmpty()?step:sharedStep)+" after="+(now-advertAt)/1000+" s"+(pause>0?" pause="+pause/1000+" s":""));
-        radio.silence();
-        silentAt=now;
-        advert=0;
+        if(pause==0 && quiet())pause=GAP_MS;
+        silence(now);
         if(!links.isEmpty())sharedAt=now;
         if(pause==0)start("renew");
         else {startAt=now+pause;w.later(look,pause);}
     }
     private final Runnable look=this::look;
+    private void silence(long now) {
+        if(quiet() && !links.isEmpty()){stoppedAt=now;stops++;}
+        radio.silence();
+        silentAt=now;
+        advert=0;
+    }
+    /** Stopping costs nobody a link. If links end with it all the same, we do not know this trainer: the old rules hold. */
+    private boolean quiet(){return radio.quiet() && (cuts<2 || cuts*3<stops);}
+    /** Everybody who lifts is linked, or not waited for any more. */
+    private boolean hide(long now) {
+        if(!quiet() || openAt<0 || now-openAt<OPENING_MS)return false;
+        boolean here=false,absent=false;
+        for(int i=0;i<people;i++)if((live.people>>i&1)!=0) {
+            Link l=of(i);
+            if(l==null){if(waited(i,now))return false;absent=true;}
+            else {if(now-l.since<SETTLED_MS)return false;here=true;}
+        }
+        return here && (!absent || (now-openAt)%EVERY_MS>=SHOWN_MS);
+    }
+    /** Somebody lifts without the watch, which may still come. */
+    private boolean waited(int i,long now) {
+        return openAt>=0 && (live.people>>i&1)!=0 && of(i)==null
+                && (leftAt[i]>joined[i]?now-leftAt[i]<GONE_MS:now-joined[i]<NEVER_MS);
+    }
+    private int awaited(long now){for(int i=0;i<people;i++)if(waited(i,now))return i;return -1;}
+    /** A phone: it listens to the state and says nothing. */
+    private boolean guest(Link l,long now) {
+        if(l.greeted || l.beatAt>0 || (l.told&~(1<<WatchPackets.STATE_OUT))!=0)return false;
+        return guests.containsKey(l.address) || l.held && l.told!=0 && now-l.since>=GUEST_MS;
+    }
+    private void sendAway(String why) {
+        long now=w.now();
+        for(Link l:new ArrayList<>(links.values()))if(!l.sent && guest(l,now)) {
+            l.sent=true;
+            guests.put(l.address,true);
+            w.journal("HR_BRIDGE_SENT_AWAY "+l.address+" "+why+" links="+links.size());
+            radio.hangUp(l.address);
+        }
+    }
     /** Why the advertisement needs to be a fresh one, null = leave it. */
     private String stale(long now) {
+        // Nobody can be on the way in through a dead one.
+        if(crowded && links.size()<ROOM && (quiet() || calm(now) && !live.on && (sharedAt<0 || now-sharedAt>=30000)))return "full";
         if(coming(now))return null;
         int row=row();
-        if(links.isEmpty()) {
+        if(links.isEmpty() || quiet() && awaited(now)>=0) {
+            for(Link l:links.values())if(now-l.since<YOUNG_MS && !guest(l,now))return null;     // perhaps the one we wait for
             if(row>=rules.alone) {
                 if(now-silentAt>=rules.waits[Math.min(step,rules.waits.length-1)]){step++;return "storm";}
                 return used && now-quietAt>=TRIES_TO_MS && now-silentAt>=TRIES_TO_MS*2?"quiet":null;
             }
-            if(used)return now-quietAt>=rules.quiet?"quiet":null;
+            if(used && quietAt>advertAt)return now-quietAt>=rules.quiet?"quiet":null;
             if(!live.open || now-advertAt<IDLE[Math.min(idle,IDLE.length-1)])return null;
             idle++;
             return "nobody";
@@ -535,9 +617,11 @@ final class WatchHub implements WatchRadio.Ear {
         return -1;
     }
     private void start(String reason) {
-        advert=1;advertAt=w.now();used=false;adverts++;
+        advert=1;advertAt=w.now();used=crowded=false;adverts++;
         w.journal("HR_BRIDGE_ADVERTISE_START #"+adverts+" "+reason+" adverts=1 links="+links.size());
-        radio.advertise();
+        boolean watch=false;
+        for(Link l:links.values())watch|=l.watch();
+        radio.advertise(openAt>=0 && !watch);          // quick, but not beside a watch that lifts
     }
     @Override public void advertising(int error) {
         if(advert==0)return;

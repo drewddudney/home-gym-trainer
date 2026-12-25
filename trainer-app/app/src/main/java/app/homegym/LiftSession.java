@@ -59,6 +59,7 @@ final class LiftSession implements LiftControl.Listener {
     private long askedAt,offAt,tappedAt=-TAPPED_MS,backAt=-AGAIN_MS,wroteAt,cutAt=-1;    // cutAt: weight was on when the link went
     private boolean news,dirty,talking;
     private boolean rising;                                // an answer asks for more than was loaded: 5 lb first, then the new weight
+    private boolean filling;                               // weight went on and is not all there yet
     private boolean unread;                                // trouble that nobody has tapped away at the trainer yet
     private String notice="",told="";              // told: the motor link's newest note, said once
     private long linkedAt;                         // last time the trainer was there, or the start of the wait for it
@@ -653,6 +654,7 @@ final class LiftSession implements LiftControl.Listener {
             // Weight was on, but the handles never left the trainer. The motor link counts nothing then and tells of no stretch.
             if(on && s.racked && s.phase!=LiftState.Phase.ON)stretch(turn().id,nothing());
             if(on && s.token==turn().id){counted(s.reps);tips.moved(turn().reps()+open.size());}
+            if(filling && on && s.token==turn().id && full(s)){filling=false;host.cue(Cue.WEIGHT_FULL,turn());}
             if(news && s.phase==LiftState.Phase.READY && s.token==turn().id && s.spec!=null && turn().spec.dial()==s.spec.dial()) {
                 news=false;host.cue(Cue.WEIGHT_SET,turn());
             }
@@ -693,7 +695,7 @@ final class LiftSession implements LiftControl.Listener {
             began();
         }
         tips.over(t,t.reps()+open.size());
-        on=false;
+        on=filling=false;
         stale=lift!=null && lift.phase==LiftState.Phase.ON && lift.token==token;    // docked: the rack is still on its way
         if(!result.reps.isEmpty() || (hold(t) && result.activeMs>=HOLD_MS) || (t.seconds>0 && !t.parts.isEmpty() && inTime(t,result.activeMs))) {
             replaceOld(t);
@@ -718,6 +720,12 @@ final class LiftSession implements LiftControl.Listener {
         else clock(Stage.SHORT,SHORT_MS);
         mark();
     }
+    /** The motor brings the weight up within about a second: only now all of it is there. A spring has no one weight. */
+    private static boolean full(LiftState s) {
+        MotorSample m=s.sample;
+        return m!=null && !m.racked && s.phase==LiftState.Phase.ON && s.spec!=null && m.base>=s.spec.base/10.0-.5
+                && m.total>=m.base+m.ecc+m.rom-m.spotted-.5;
+    }
     private SetResult nothing() {
         SetResult r=new SetResult();
         r.end=SetResult.End.WEIGHT_OFF;r.spec=turn().spec;r.reps=NONE;
@@ -727,7 +735,7 @@ final class LiftSession implements LiftControl.Listener {
     private void began() {
         record();
         LiftTurn t=turn();
-        on=true;stale=false;open=NONE;last=t.lifter;
+        on=true;stale=false;open=NONE;last=t.lifter;filling=!t.spring();
         if(t.test==WeightTest.FOUND)t.test=WeightTest.NONE;
         records=Records.earned(w,turns,t,NONE);            // none, or those of its first part
         if(t.beganWallMs==0)t.beganWallMs=host.wall();

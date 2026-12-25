@@ -1,7 +1,7 @@
 package app.homegym;
 
 /** What the watch link needs from Bluetooth. Real: WatchBluetooth. Tests and the test tablet, which has no Bluetooth, bring
- *  their own. On purpose there is no way here to cut a link: only the watch or the air ends one. */
+ *  their own. A watch's link is never cut from here, only one of a phone that takes a watch's place. */
 interface WatchRadio {
     /** The characteristics of the service, in the order and with the rights the household bridge gives them. */
     enum Port {
@@ -29,8 +29,13 @@ interface WatchRadio {
     }
     void open(Ear ear);
     void close();
-    void advertise();
+    /** quick: ten a second in place of four. */
+    void advertise(boolean quick);
     void silence();
+    /** silence() costs nobody their link. */
+    default boolean quiet(){return false;}
+    /** Ends the link of a phone. */
+    void hangUp(String address);
     /** Keeps the link when nothing else on this tablet uses it. false = it is gone already. */
     boolean hold(String address);
     interface Request {

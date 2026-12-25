@@ -19,6 +19,32 @@ public class SoundsTest {
             for(int k=0;k<i;k++)assertFalse(all[i]+" sounds like "+all[k],Arrays.equals(t,tones[k]));
         }
     }
+    /** The files are what is heard; the tones above only stand in for a missing one. */
+    @Test public void everyFileCanBePlayed() throws Exception {
+        java.io.File[] files=new java.io.File("src/main/assets/cues").listFiles();
+        if(files==null)return;
+        java.util.Set<String> names=new java.util.HashSet<>();
+        for(Cue c:Cue.values())names.add(Sounds.name(c));
+        for(java.io.File f:files) {
+            assertTrue("no cue is called "+f.getName(),names.contains(f.getName()));
+            short[] t=Sounds.pcm(java.nio.file.Files.readAllBytes(f.toPath()));
+            assertNotNull(f.getName(),t);
+            int peak=0;
+            for(short v:t)peak=Math.max(peak,Math.abs(v));
+            assertTrue(f.getName()+" "+peak,peak>3000 && peak<32767);
+            assertTrue(f.getName()+" clicks",Math.abs(t[0])<400 && Math.abs(t[t.length-1])<200);
+            assertTrue(f.getName()+" is long",t.length<Sounds.RATE*1.8);
+        }
+    }
+    @Test public void aStrangeFileIsNotPlayed() {
+        java.nio.ByteBuffer b=java.nio.ByteBuffer.allocate(48).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put("RIFF".getBytes()).putInt(40).put("WAVEfmt ".getBytes()).putInt(16).putShort((short)1).putShort((short)1).putInt(Sounds.RATE).putInt(Sounds.RATE*2).putShort((short)2).putShort((short)16);
+        b.put("data".getBytes()).putInt(4).putShort((short)7).putShort((short)-9);
+        assertArrayEquals(new short[]{7,-9},Sounds.pcm(b.array()));
+        b.putInt(24,22050);assertNull("another speed would sound lower",Sounds.pcm(b.array()));
+        b.putInt(24,Sounds.RATE).putInt(40,400);assertNull("cut off",Sounds.pcm(b.array()));
+        assertNull(Sounds.pcm(new byte[10]));
+    }
     @Test public void ticksAreShortAndTheAlarmIsNot() {
         assertTrue(Sounds.tone(Cue.TICK).length<Sounds.RATE/8);
         assertTrue(Sounds.tone(Cue.WEIGHT_SET).length<Sounds.RATE/10);

@@ -55,6 +55,12 @@ public class WatchHubTest {
         int address,adverts,starts,request;                    // every advertisement has a new address
         long onAirSince=-1;
         boolean stopCuts=true,sentComes=true,refuse,busy,mute;
+        boolean quiet;                                         // Android's client stays: stopping should cut nobody
+        boolean dead;                                          // a fourth link came through this advertisement
+        int quick,room=3;
+        final List<String> away=new ArrayList<>();             // phones that were sent away
+        @Override public boolean quiet(){return quiet;}
+        @Override public void hangUp(String a){assertTrue(up.containsKey(a));away.add(a);w.later(()->drop(a,22),30);}
         String patience="";                                    // what asking for a longer silence gives
         final List<String> asked=new ArrayList<>();
         boolean weightOn;
@@ -68,8 +74,10 @@ public class WatchHubTest {
         }
         @Override public void open(Ear e){}
         @Override public void close(){}
-        @Override public void advertise() {
-            calm("advertisement started");
+        @Override public void advertise(boolean fast) {
+            if(!quiet)calm("advertisement started");
+            if(fast)quick++;
+            dead=false;
             assertEquals("a second advertisement",0,adverts);
             adverts++;starts++;address++;
             if(!up.isEmpty()){shortestGap=Math.min(shortestGap,w.now-lastStart);}
@@ -80,7 +88,7 @@ public class WatchHubTest {
             if(!mute)w.later(()->hub.advertising(0),50);
         }
         @Override public void silence() {
-            calm("advertisement stopped");
+            if(!quiet)calm("advertisement stopped");
             assertEquals(1,adverts);
             adverts--;onAirSince=-1;
             if(stopCuts)for(String a:new ArrayList<>(up.keySet()))w.later(()->drop(a,8),15);
@@ -108,8 +116,12 @@ public class WatchHubTest {
         }
         @Override public void answer(String a,int r,int status,int offset,byte[] v){assertNull("answered twice",answers.put(r,status+" "+WatchPacketsTest.hex(v)));}
 
-        boolean onAir(){return adverts==1 && onAirSince>=0 && w.now>=onAirSince;}
-        void link(String a){assertFalse(up.containsKey(a));up.put(a,w.now);spoke.put(a,false);hub.connected(a,0);}
+        boolean onAir(){return adverts==1 && !dead && onAirSince>=0 && w.now>=onAirSince;}
+        /** The trainer bears three. A fourth dies at once and takes the advertisement with it. */
+        void link(String a) {
+            assertFalse(up.containsKey(a));up.put(a,w.now);spoke.put(a,false);hub.connected(a,0);
+            if(up.size()>room){dead=true;w.later(()->drop(a,8),780);}
+        }
         void drop(String a,int status){if(up.remove(a)==null)return;hub.disconnected(a,status);Runnable e=ended.remove(a);if(e!=null)e.run();}
         /** Bluetooth is switched off: everything ends and nobody says so. */
         void off(){adverts=0;onAirSince=-1;for(String a:new ArrayList<>(up.keySet())){up.remove(a);Runnable e=ended.remove(a);if(e!=null)e.run();}}
@@ -213,6 +225,7 @@ public class WatchHubTest {
     }
 
     @Test public void onlyAnExplicitWatchOnThisLinkIsAsked() {
+        air.room=9;
         hub.ready();
         for(String a:new String[]{"reader","phone","beat","malformed","watch"})air.link(a);
         air.read("reader",WatchPackets.STATE_OUT,0);
@@ -663,7 +676,7 @@ public class WatchHubTest {
         for(int seed=0;seed<40;seed++) {
             World w=new World();Air air=new Air(w);air.hub=new WatchHub(w,air);
             Random r=new Random(seed);
-            air.stopCuts=r.nextInt(4)>0;
+            air.quiet=seed%4==3;air.stopCuts=!air.quiet && r.nextInt(4)>0;
             air.patience=seed%2==0?WatchRadio.ASKED:"";
             air.hub.ready();
             WatchModel[] two={new WatchModel(air,"A",0),new WatchModel(air,"B",1)};
@@ -692,6 +705,100 @@ public class WatchHubTest {
             for(int n:air.holds.values())worst=Math.max(worst,n);
         }
         assertTrue(all>0 && worst>0);
+    }
+    // ---- three links, and phones that keep theirs
+
+    /** Home Gym on an iPhone: it listens to the state, says nothing, stays for good and comes back when it is sent away. */
+    private final class Phone {
+        final String name;
+        boolean app=true;
+        int links;
+        long since,again=-1;
+        Phone(String name){this.name=name;look();}
+        private void look() {
+            w.later(this::look,200);
+            if(air.up.containsKey(name))return;
+            if(since>0){again=w.now+(w.now-since>=10000?0:3000);since=0;}
+            if(!app || !air.onAir() || w.now<again)return;
+            links++;since=w.now;
+            air.link(name);
+            w.later(()->{if(air.up.containsKey(name))air.listen(name,WatchPackets.STATE_OUT,new byte[]{1,0});},400);
+        }
+    }
+    @Test public void onceEverybodyIsHereThePhonesGoAndNobodyIsCut() {
+        air.quiet=true;air.stopCuts=false;
+        hub.ready();
+        Phone p=new Phone("P"),q=new Phone("Q");
+        w.run(60000);
+        assertEquals("before the workout they may stay","[P, Q]",air.up.keySet().toString());
+        hub.show(open(1));
+        WatchModel a=new WatchModel(air,"A",0);
+        w.run(19000);
+        assertEquals("a phone may still have to wake its watch","[]",air.away.toString());
+        w.run(6000);
+        assertEquals("[P, Q]",air.away.toString());assertEquals("[A]",air.up.keySet().toString());
+        assertFalse(air.onAir());assertTrue("no warning about it",w.count.onAir);
+        w.run(600000);
+        assertEquals("nobody comes back in",2,air.away.size());assertEquals(0,a.cuts);
+        for(int i=0;i<20;i++){air.drop("A",8);w.run(30000);}
+        assertTrue("back after "+a.longest+" ms\n"+String.join("\n",w.log),a.longest<4000);
+        assertTrue("a phone may slip in, and goes: "+p.links+" "+q.links,!air.up.containsKey("P") && !air.up.containsKey("Q"));
+        assertTrue("quick while nobody is there",air.quick>=20);
+        hub.show(new WatchPackets.Live());
+        w.run(5000);
+        assertEquals("the end is told to the phones","[A, P, Q]",air.up.keySet().toString());
+        assertEquals("",w.log.stream().filter(l->l.contains("FAULT") || l.contains("NOT_QUIET")).reduce("",String::concat));
+    }
+    /** Seen on a real trainer: both phones and one watch were linked, and the other watch found no place. */
+    @Test public void theSecondWatchGetsInAlthoughBothPhonesWereFirst() {
+        for(int quiet=0;quiet<2;quiet++) {
+            World w=new World();Air air=new Air(w);WatchHub hub=air.hub=new WatchHub(w,air);
+            air.quiet=quiet==1;air.stopCuts=!air.quiet;
+            hub.ready();
+            for(String p:new String[]{"P","Q"}){air.link(p);air.listen(p,WatchPackets.STATE_OUT,new byte[]{1,0});}
+            w.run(60000);
+            hub.show(open(3));
+            WatchModel a=new WatchModel(air,"A",0),b=new WatchModel(air,"B",1);
+            w.run(90000);
+            assertTrue("quiet="+quiet+" "+air.up.keySet()+"\n"+String.join("\n",w.log),a.ready() && b.ready());
+            assertTrue(Math.max(a.longest,b.longest)+" ms",Math.max(a.longest,b.longest)<45000);
+            if(air.quiet){assertEquals("[A, B]",air.up.keySet().toString());assertEquals(0,a.cuts+b.cuts);}
+        }
+    }
+    @Test public void aFourthLinkNeedsAFreshAdvertisementAsSoonAsThereIsRoom() {
+        air.quiet=true;air.stopCuts=false;
+        hub.ready();
+        for(String p:new String[]{"P","Q","R","S"})air.link(p);
+        w.run(2000);
+        assertEquals("[P, Q, R]",air.up.keySet().toString());assertEquals("no room yet",1,air.starts);
+        air.drop("Q",8);
+        w.run(1500);
+        assertEquals(2,air.starts);assertTrue(air.onAir());assertEquals(1,w.lines("ADVERT_RENEW full"));
+    }
+    @Test public void aPartnerWithoutAWatchIsNotWaitedForForever() {
+        air.quiet=true;air.stopCuts=false;
+        hub.ready();hub.show(open(3));
+        WatchModel a=new WatchModel(air,"A",0);
+        w.run(170000);assertTrue("it may still come",air.onAir());
+        w.run(30000);assertFalse(air.onAir());
+        int seconds=0;
+        for(int i=0;i<600;i++){w.run(1000);if(air.onAir())seconds++;}
+        assertTrue("on air "+seconds+" s of ten minutes",seconds>=60 && seconds<=100);
+        WatchModel b=new WatchModel(air,"B",1);
+        w.run(125000);
+        assertTrue("put on late",b.ready());assertEquals(0,a.cuts);assertFalse(air.onAir());
+    }
+    /** Should this trainer cut the links after all, the app finds out by itself and goes back to the old ways. */
+    @Test public void whenAQuietStopCutsTheOldRulesComeBack() {
+        air.quiet=true;
+        hub.ready();hub.show(open(3));
+        WatchModel a=new WatchModel(air,"A",0),b=new WatchModel(air,"B",1);
+        w.run(40000);
+        assertEquals(1,w.lines("NOT_QUIET"));
+        int starts=air.starts;
+        w.run(300000);
+        assertTrue(a.ready() && b.ready());assertEquals("one cut each",2,a.cuts+b.cuts);
+        assertTrue("on air again and left alone",air.onAir() && air.starts-starts<=1);
     }
     private String problems(){StringBuilder b=new StringBuilder();for(String l:w.log)if(l.contains("FAULT") || (l.contains("RENEW") && !l.contains("RENEW quiet links=0 row=0")))b.append(l).append('\n');return b.toString();}
 

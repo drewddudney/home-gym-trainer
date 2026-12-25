@@ -11,16 +11,12 @@ import android.bluetooth.BluetoothGattServerCallback;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
-import android.bluetooth.le.AdvertiseCallback;
-import android.bluetooth.le.AdvertiseData;
-import android.bluetooth.le.AdvertiseSettings;
 import android.bluetooth.le.BluetoothLeAdvertiser;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
-import android.os.ParcelUuid;
 import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -46,8 +42,6 @@ import java.util.concurrent.TimeUnit;
 final class WatchBluetooth implements WatchRadio {
     interface Journal {void line(String text);}
     private static final UUID CCCD=UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
-    /** Four a second. LOW_LATENCY (ten a second) would bring a lost watch back a little sooner, but takes air from the headphones. */
-    private static final int MODE=AdvertiseSettings.ADVERTISE_MODE_BALANCED,POWER=AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM;
     private final Context app;
     private final Handler own;
     private final Journal journal;
@@ -56,8 +50,7 @@ final class WatchBluetooth implements WatchRadio {
     private BluetoothGattServer server;
     private volatile Callback callback;
     private final ThreadPoolExecutor updates=new ThreadPoolExecutor(0,1,15,TimeUnit.SECONDS,new ArrayBlockingQueue<>(2));
-    private BluetoothLeAdvertiser advertiser;
-    private AdvertiseCallback advert;
+    private WatchAdvert advert;
     private final Map<Integer,BluetoothGattCharacteristic> ports=new HashMap<>();
     private final Map<String,BluetoothDevice> devices=new HashMap<>();
     private BroadcastReceiver listener;
@@ -87,15 +80,15 @@ final class WatchBluetooth implements WatchRadio {
     private void off(String why){down();if(ear!=null)ear.gone(why);}
     private void down() {
         callback=null;
-        silence();
+        if(advert!=null)advert.close();
         if(server!=null)try{server.close();}catch(RuntimeException e){journal.line("HR_BRIDGE_CLOSE_FAILED "+e);}
-        server=null;advertiser=null;
+        server=null;advert=null;
         ports.clear();devices.clear();
     }
     private void serve() {
         if(server!=null || ear==null)return;
         BluetoothAdapter adapter=manager.getAdapter();
-        advertiser=adapter==null?null:adapter.getBluetoothLeAdvertiser();
+        BluetoothLeAdvertiser advertiser=adapter==null?null:adapter.getBluetoothLeAdvertiser();
         if(advertiser==null){ear.gone("This Bluetooth cannot be found by a watch");return;}
         BluetoothGattServer s;
         callback=new Callback();
@@ -103,6 +96,7 @@ final class WatchBluetooth implements WatchRadio {
         catch(RuntimeException refused){s=null;journal.line("HR_BRIDGE_SERVER_FAILED "+refused);}
         if(s==null){off("Bluetooth does not answer");return;}
         server=s;
+        advert=new WatchAdvert(advertiser,this::hear,journal,error->ear.advertising(error));
         BluetoothGattService service=new BluetoothGattService(WatchPackets.id(WatchPackets.SERVICE),BluetoothGattService.SERVICE_TYPE_PRIMARY);
         for(Port p:Port.values()) {
             BluetoothGattCharacteristic c=new BluetoothGattCharacteristic(WatchPackets.id(p.digit),p.properties,p.permissions);
@@ -113,27 +107,13 @@ final class WatchBluetooth implements WatchRadio {
         if(!s.addService(service))off("Bluetooth does not answer");
     }
 
-    @Override public void advertise() {
-        AdvertiseCallback mine=new AdvertiseCallback() {
-            @Override public void onStartSuccess(AdvertiseSettings now){answer(this,0);}
-            @Override public void onStartFailure(int code){answer(this,code==0?-1:code);}
-            private void answer(AdvertiseCallback me,int code){hear(()->{if(advert==me){if(code!=0)advert=null;ear.advertising(code);}});}
-        };
-        advert=mine;
-        try {
-            advertiser.startAdvertising(new AdvertiseSettings.Builder().setAdvertiseMode(MODE).setTxPowerLevel(POWER).setConnectable(true).setTimeout(0).build(),
-                    new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false)
-                            .addServiceUuid(new ParcelUuid(WatchPackets.id(WatchPackets.SERVICE))).build(),mine);
-        } catch(RuntimeException refused) {
-            journal.line("HR_BRIDGE_ADVERTISE_REFUSED "+refused);
-            mine.onStartFailure(-1);
-        }
-    }
-    @Override public void silence() {
-        AdvertiseCallback mine=advert;
-        advert=null;
-        if(mine==null || advertiser==null)return;
-        try{advertiser.stopAdvertising(mine);}catch(RuntimeException off){journal.line("HR_BRIDGE_ADVERTISE_STOP_FAILED "+off);}
+    @Override public void advertise(boolean quick){if(advert!=null)advert.start(quick);}
+    @Override public void silence(){if(advert!=null)advert.stop();}
+    @Override public boolean quiet(){return advert!=null && advert.quiet();}
+    @Override public void hangUp(String address) {
+        BluetoothDevice d=devices.get(address);
+        if(server==null || d==null)return;
+        try{server.cancelConnection(d);}catch(RuntimeException refused){journal.line("HR_BRIDGE_HANG_UP_FAILED "+refused);}
     }
     @Override public boolean hold(String address) {
         BluetoothDevice d=devices.get(address);

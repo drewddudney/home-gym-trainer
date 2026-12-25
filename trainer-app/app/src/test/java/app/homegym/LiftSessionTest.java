@@ -235,6 +235,24 @@ public class LiftSessionTest {
         r.m.weightOn();assertEquals("LIFTING a:0",r.at());
     }
 
+    /** The trainer takes about a second from 5 lb to the weight. */
+    private static void climbs(Rig r,double total) throws Exception {
+        org.json.JSONObject body=MotorFixtures.body(r.m.spec,false,10).put("total_weight_applied_lbs",total);
+        MotorSample now=MotorSample.parse(new org.json.JSONObject().put("msgtype",4132).put("timestamp-mcb",r.now).put("body",body),r.now);
+        r.m.to.lift(new LiftState(LiftState.Phase.ON,r.m.token,r.m.spec,LiftState.Who.SCREEN,false,false,true,false,"","",now,total,r.m.reps,0,0,""));
+    }
+    @Test public void oneSoundWhenAllTheWeightIsThere() throws Exception {
+        Rig r=two();r.act(LiftIntent.Kind.SET_WEIGHT,400);r.run(500);r.cues();
+        r.m.weightOn();
+        assertEquals("[WEIGHT_ON]",r.cues());
+        double full=r.m.spec.base/10.0;
+        climbs(r,5);climbs(r,full/2);climbs(r,full-1);assertEquals("[]",r.cues());
+        climbs(r,full);assertEquals("[WEIGHT_FULL]",r.cues());
+        climbs(r,full);climbs(r,5);climbs(r,full);assertEquals("once","[]",r.cues());
+        r.m.rep();r.m.rack(SetResult.End.WEIGHT_OFF);r.run(300);r.cues();
+        r.m.weightOn();climbs(r,full);assertEquals("again when it comes back on","[WEIGHT_ON, WEIGHT_FULL]",r.cues());
+    }
+
     // ---- SHORT
     @Test public void shortSetWaitsTenSecondsThenIsSaved() throws Exception {
         Rig r=two();r.set(3);

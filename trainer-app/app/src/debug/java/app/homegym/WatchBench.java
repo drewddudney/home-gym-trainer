@@ -74,8 +74,10 @@ public final class WatchBench extends ContentProvider implements WatchRadio {
     private static byte[] bytes(String hex){byte[] b=new byte[hex.length()/2];for(int i=0;i<b.length;i++)b[i]=(byte)Integer.parseInt(hex.substring(2*i,2*i+2),16);return b;}
     private static String hex(byte[] b){StringBuilder s=new StringBuilder();if(b!=null)for(byte x:b)s.append(Character.forDigit(x>>4&15,16)).append(Character.forDigit(x&15,16));return s.toString();}
 
-    @Override public void advertise(){say("advert on");own.postDelayed(()->{if(ear!=null)ear.advertising(0);},30);}
+    @Override public void advertise(boolean quick){say("advert on");own.postDelayed(()->{if(ear!=null)ear.advertising(0);},30);}
     @Override public void silence(){say("advert off");}
+    @Override public boolean quiet(){return true;}
+    @Override public void hangUp(String a){say("hang up "+a);own.post(()->drop(a));}
     @Override public boolean hold(String a){say("hold "+a);return links.contains(a);}
     @Override public void patience(String a,Request request){request.done("");}
     @Override public boolean tell(String a,int digit,byte[] v) {
@@ -86,6 +88,11 @@ public final class WatchBench extends ContentProvider implements WatchRadio {
     }
     @Override public void answer(String a,int request,int status,int offset,byte[] v){say("answer "+request+" "+status+" "+hex(v));}
 
+    @Override public android.os.Bundle call(String method,String arg,android.os.Bundle extras) {
+        android.os.Bundle b=new android.os.Bundle();
+        if(method.equals("advert"))b.putString("said",AdvertBench.run());
+        return b;
+    }
     @Override public Cursor query(Uri u,String[] p,String s,String[] a,String o){return null;}
     @Override public String getType(Uri u){return null;}
     @Override public Uri insert(Uri u,ContentValues v){return null;}

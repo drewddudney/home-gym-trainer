@@ -78,6 +78,9 @@ forgot ends after four hours.
 When the link drops, the lift goes on and the watch looks for the trainer by itself. **Reconnect to trainer** starts that over. What the
 link is doing is in the Mac's Console app under the category `link`.
 
+**The trainer holds three Bluetooth links at most.** During a workout it therefore ends the links of phones that only listen, and
+once the watches of everybody who lifts are linked, no other device can find it. When a watch drops out, it can be found again at once.
+
 ## For developers
 
 | Part | What it is |

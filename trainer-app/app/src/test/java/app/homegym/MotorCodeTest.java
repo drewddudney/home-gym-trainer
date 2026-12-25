@@ -14,8 +14,8 @@ import java.util.regex.Pattern;
 
 /** Keeps MotorCode.REVISION honest. The owner raises the weight limit after having tried the app: with other code he has not tried it. */
 public class MotorCodeTest {
-    private static final int REVISION=2;
-    private static final String HASH="b96a202a07265a99a041dfc57f27544b8ec3e011db3b03b90bcf7d338f9930bb";
+    private static final int REVISION=3;
+    private static final String HASH="aa417cbfc924265fa125042ababc1fd1c0902f8581d96cf6388990489fcfb327";
 
     /** Everything between the wish for a weight and the message to the motor, and everything that takes it off again. */
     private static final String[] DECIDES={

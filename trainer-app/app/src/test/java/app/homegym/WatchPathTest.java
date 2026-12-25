@@ -152,8 +152,9 @@ public class WatchPathTest {
         }
         @Override public void open(Ear ear){}
         @Override public void close(){}
-        @Override public void advertise(){later(()->hub.advertising(0),10);}
+        @Override public void advertise(boolean quick){later(()->hub.advertising(0),10);}
         @Override public void silence(){}
+        @Override public void hangUp(String id){}
         @Override public boolean hold(String id){return true;}
         @Override public void patience(String id,Request r){r.done(ASKED);}
     }
