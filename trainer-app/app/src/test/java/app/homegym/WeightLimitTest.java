@@ -8,12 +8,13 @@ public class WeightLimitTest {
         assertEquals("5 lb",WeightLimit.name(LoadSpec.MIN));assertEquals("10 lb",WeightLimit.name(100));assertEquals("25 lb",WeightLimit.name(250));
         assertEquals("No limit",WeightLimit.name(LoadSpec.MAX));assertEquals("17.5 lb",WeightLimit.name(175));
     }
-    /** It was raised by somebody who had tried the app: with other code, or on a trainer that was set up again, nobody has. */
-    @Test public void theChoiceHoldsOnlyForWhatWasTried() {
+    /** Updates leave it alone, unless weight is controlled in another way since then. On a trainer that was set up again nobody has tried it. */
+    @Test public void theChoiceStaysUntilWeightIsControlledInAnotherWay() {
         int now=MotorCode.REVISION;
         assertFalse(WeightLimit.reset(true,now,"a","a"));
         assertFalse("nobody has chosen one yet: it is 5 lb, and that is no news",WeightLimit.reset(false,0,"","a"));
-        for(int other:new int[]{0,now-1,now+1})assertTrue("revision "+other,WeightLimit.reset(true,other,"a","a"));
+        for(int same=MotorCode.SINCE;same<=now;same++)assertFalse("revision "+same,WeightLimit.reset(true,same,"a","a"));
+        for(int other:new int[]{0,MotorCode.SINCE-1,now+1})assertTrue("revision "+other,WeightLimit.reset(true,other,"a","a"));
         assertTrue(WeightLimit.reset(true,now,"a","b"));
         assertTrue(WeightLimit.reset(true,now,"","b"));
     }

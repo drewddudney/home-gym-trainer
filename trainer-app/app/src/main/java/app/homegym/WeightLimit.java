@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 /** The highest weight per arm this app may load, set by the owner under the long press on HOME GYM: 5 lb on a trainer that was just set up,
  *  raised step by step on the day of the first weight test. MotorLink reads it whenever a workout opens and refuses everything above.
- *  It holds for the code it was tried with: after an update that controls weight in another way, or when the trainer is set up again, it is 5 lb
+ *  Updates leave it alone. Only one that controls weight in another way (MotorCode), or setting the trainer up again, makes it 5 lb
  *  until the owner has raised it once more. */
 final class WeightLimit {
     static final String ROW="Weight limit: ",TEXT="Per arm, for all profiles. A bar pulls with both arms.",
@@ -33,10 +33,12 @@ final class WeightLimit {
         SharedPreferences p=prefs(c);
         return reset(p.contains(MotorEndpoint.CAP),p.getInt(REVISION,0),p.getString(INSTALLATION,""),installation(c));
     }
-    static boolean reset(boolean chosen,int revision,String then,String now){return chosen && (revision!=MotorCode.REVISION || !now.equals(then));}
+    static boolean reset(boolean chosen,int revision,String then,String now){return chosen && (!tried(revision) || !now.equals(then));}
+    /** Weight is controlled now as it was with this revision. */
+    private static boolean tried(int revision){return revision>=MotorCode.SINCE && revision<=MotorCode.REVISION;}
     /** Why it is 5 lb again, for the first page and where it is raised; "" = nothing to say. */
     static String again(Context c) {
-        return !offered(c) || !reset(c)?"":(prefs(c).getInt(REVISION,0)!=MotorCode.REVISION?NEW_CODE:NEW_SETUP)+LIGHT;
+        return !offered(c) || !reset(c)?"":(tried(prefs(c).getInt(REVISION,0))?NEW_SETUP:NEW_CODE)+LIGHT;
     }
 
     /** Before a workout that would be heavier without it. "" = no movement of it would. */

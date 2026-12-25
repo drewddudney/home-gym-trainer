@@ -288,7 +288,11 @@ public class LiftScreenTest {
         assertEquals("Rest :28",face(v).label+" "+face(v).number);assertEquals("Skip Rest",face(v).pill);
         v=view(LiftView.Stage.SHORT,next);v.reps=7;clock(v,9000);
         assertEquals("End Set",face(v).pill);assertEquals(LiftIntent.Kind.END_SET,face(v).wish);
-        assertEquals("3 to go · Set ends in 9",face(v).message);
+        assertEquals("3 to go · Set ends in 9",face(v).message);assertTrue(face(v).stay);
+        v.clockEndsMs=0;v.clockRuns=false;
+        assertEquals("no countdown any more","3 to go",face(v).message);assertFalse(face(v).stay);
+        assertEquals("End Set",face(v).pill);assertEquals(LiftIntent.Kind.END_SET,face(v).wish);assertEquals(0,face(v).pillShare,.001);
+        assertFalse(face(view(LiftView.Stage.REST,rest)).stay);
     }
     @Test public void handOverAsksForWeightOffAndHasNoWayAround() {
         LiftTurn t=turn(2,LiftTurn.Kind.REPS,10,0,true);

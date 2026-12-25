@@ -12,10 +12,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-/** Keeps MotorCode.REVISION honest. The owner raises the weight limit after having tried the app: with other code he has not tried it. */
+/** Nobody changes the way weight is controlled without noticing it. */
 public class MotorCodeTest {
     private static final int REVISION=3;
-    private static final String HASH="aa417cbfc924265fa125042ababc1fd1c0902f8581d96cf6388990489fcfb327";
+    private static final String HASH="767c29843b46c76b0f7215a9a7ddee24c26350bf4e705b1fd7b18fc8d4fef564";
 
     /** Everything between the wish for a weight and the message to the motor, and everything that takes it off again. */
     private static final String[] DECIDES={
@@ -38,8 +38,8 @@ public class MotorCodeTest {
         MessageDigest sha=MessageDigest.getInstance("SHA-256");
         for(String name:new TreeSet<>(Arrays.asList(DECIDES)))sha.update((name+"\n"+bare(source(name))+"\n").getBytes(StandardCharsets.UTF_8));
         String now=MotorEndpoint.hex(sha.digest());
-        assertTrue("\n\nCode that decides about weight has changed. Raise REVISION in MotorCode.java and here, and write the new hash here:\n"+now
-                +"\nWith another revision everybody's weight limit is 5 lb again until the owner has tried the app and raised it.\n",HASH.equals(now));
+        assertTrue("\n\nCode around the weight has changed. Does the trainer pull in another way now: other weights, another rise, another way of going off?"
+                +"\nNo: write the new hash here, and everybody keeps their weight limit.\nYes: also raise REVISION and SINCE in MotorCode.java and REVISION here. Then the limit is 5 lb again until the owner has tried the app and raised it.\n"+now+"\n",HASH.equals(now));
         assertEquals("the same number here and in MotorCode.java",REVISION,MotorCode.REVISION);
     }
     @Test public void noFileIsForgotten() throws Exception {

@@ -269,6 +269,17 @@ public class LiftSessionTest {
         assertEquals("GAP b:0",r.at());assertEquals("[rep 1/4, rep 1/5, set 1 5]",r.log());assertEquals(2,r.v.turns.get(0).parts.size());
         assertEquals("best of all parts",3,r.v.turns.get(0).parts.get(1).oneRepMax,0);
     }
+    @Test public void aBreatherLastsAsLongAsItTakes() throws Exception {
+        Rig r=two();r.set(3);r.run(4000);r.log();r.cues();
+        r.act(LiftIntent.Kind.STAY,0);
+        r.run(300000);
+        assertEquals("SHORT a:0",r.at());assertEquals("[]",r.log());assertEquals("[]",r.cues());assertTrue(r.v.mayTurnOn);
+        r.m.weightOn();r.m.rep();r.m.rep();r.off();
+        assertEquals("one set of five","[rep 1/4, rep 1/5, set 1 5]",r.log());assertEquals("GAP b:0",r.at());
+        r=two();r.set(3);r.act(LiftIntent.Kind.STAY,0);r.run(60000);r.log();
+        r.act(LiftIntent.Kind.END_SET,0);
+        assertEquals("[set 1 3]",r.log());
+    }
     @Test public void weightMayChangeBetweenTheParts() throws Exception {
         Rig r=two();r.set(3);r.motor();
         r.act(LiftIntent.Kind.STEP_WEIGHT,2);

@@ -58,6 +58,7 @@ final class LiftHud extends FrameLayout {
         String pill="";                                // the capsule above the ring and what a tap on it asks for
         LiftIntent.Kind wish;
         float pillShare;
+        boolean stay;                                  // the set would end by itself: an X beside the capsule stops that
         Ink ink=Ink.QUIET,underInk=Ink.QUIET;
         int ring,filled;                               // one block per rep; ring 0 = plain arc with share
         float share;
@@ -159,7 +160,7 @@ final class LiftHud extends FrameLayout {
                 switch(s) {
                     case GAP:f.pill(next(v),LiftIntent.Kind.SKIP_REST,left,5000);break;
                     case HANDOVER:if(!v.weightOn)f.pill(name(v,t.lifter)+" Is Next",LiftIntent.Kind.SKIP_REST,left,5000);break;
-                    case SHORT:f.pill("End Set",LiftIntent.Kind.END_SET,left,10000);break;
+                    case SHORT:f.pill("End Set",LiftIntent.Kind.END_SET,left,10000);f.stay=true;break;
                     case REST:f.pill("Skip Rest",LiftIntent.Kind.SKIP_REST,left,Math.max(1,t.seconds)*1000L);break;
                     case GET_READY:f.pill("Start Now",LiftIntent.Kind.SKIP_REST,left,prepare(t));break;
                     case CLOCK:if(left<=0)f.pill("Done",LiftIntent.Kind.NEXT,0,1);break;
@@ -168,7 +169,8 @@ final class LiftHud extends FrameLayout {
             }
             if(s==LiftView.Stage.GAP && v.mayTurnOn)f.message="Start when ready";
             if(s==LiftView.Stage.HANDOVER && v.weightOn)f.message="Turn weight off";
-            if(s==LiftView.Stage.SHORT)f.message=(v.goal>v.reps?v.goal-v.reps+" to go · ":"")+"Set ends in "+Math.max(0,up(left));
+            if(s==LiftView.Stage.SHORT && !clock)f.pill("End Set",LiftIntent.Kind.END_SET,1,1);        // they stay in the set
+            if(s==LiftView.Stage.SHORT)f.message=(v.goal>v.reps?v.goal-v.reps+" to go"+(clock?" · ":""):clock?"":"Go on when ready")+(clock?"Set ends in "+Math.max(0,up(left)):"");
             return f;
         }
         /** The turn whose weight the dial shows, null = a part without weight. In a rest it is the next one: time to set it. */
@@ -369,7 +371,7 @@ final class LiftHud extends FrameLayout {
     private final Bottom bottom;
     private final Live live;
     private final WeightTest.Card test;
-    private final View dialButton,less,more,modesButton,movesButton,pillButton,minus10,plus10;
+    private final View dialButton,less,more,modesButton,movesButton,pillButton,minus10,plus10,stayButton;
     private final TextView endButton,changeButton;     // free lift only: there is no plan that ends by itself
     private LiftView view;
     private Face face=new Face();
@@ -428,6 +430,7 @@ final class LiftHud extends FrameLayout {
         });
         minus10=button("Ten seconds less rest",262,1243,86,86,43,()->owner.act(wish(LiftIntent.Kind.ADD_REST,-10)));
         plus10=button("Ten seconds more rest",732,1243,86,86,43,()->owner.act(wish(LiftIntent.Kind.ADD_REST,10)));
+        stayButton=button("Keep this set going",649,1243,86,86,43,()->owner.act(wish(LiftIntent.Kind.STAY,0)));
         new Turner();
         endButton=free("End Workout",756,125,196,owner::end);
         changeButton=free("Change Movement",768,1792,272,owner::moves);
@@ -692,7 +695,7 @@ final class LiftHud extends FrameLayout {
         on(pillButton,f.wish!=null);
         if(f.wish!=null)label(pillButton,f.pill.toLowerCase(Locale.US));
         boolean resting=v.stage==LiftView.Stage.REST;
-        on(minus10,resting);on(plus10,resting);
+        on(minus10,resting);on(plus10,resting);on(stayButton,f.stay);
         on(movesButton,!v.weightOn);
         if(movesButton.getLayoutParams().width!=bottom.wide+24) {
             movesButton.getLayoutParams().width=bottom.wide+24;
@@ -907,12 +910,12 @@ final class LiftHud extends FrameLayout {
         private String message="",side="",pill="",record="";
         private float share;
         private int size,color,calm;
-        private boolean resting,likely,tip;
+        private boolean resting,stay,likely,tip;
         Middle(){super(LiftHud.this.a,LiftHud.this,120,980,840,350);}
         void take(LiftView v,Face f,long now) {
             message=f.message;side=v.stage==LiftView.Stage.READY || v.stage==LiftView.Stage.LIFTING || v.stage==LiftView.Stage.SHORT?f.side:"";
             pill=f.pill;share=Math.round(f.pillShare*160)/160f;
-            resting=v.stage==LiftView.Stage.REST;
+            resting=v.stage==LiftView.Stage.REST;stay=f.stay;
             boolean warn=nudgeUntil>now || v.stage==LiftView.Stage.READY && !v.mayTurnOn && v.blocked!=null && !v.blocked.isEmpty();
             color=warn?WARN:WHITE;size=message.length()>22?46:v.stage==LiftView.Stage.LIFTING?112:60;
             calm=v.stage==LiftView.Stage.SHORT?ink(Face.Ink.ALERT,accent):accent;
@@ -923,8 +926,8 @@ final class LiftHud extends FrameLayout {
             if(tip && !message.isEmpty())record="";
             likely=v.record && record.isEmpty() && !resting && !f.floor && v.stage!=LiftView.Stage.HANDOVER;
             int at=likely && !pill.isEmpty()?287:540;
-            if(at!=pillAt){pillAt=at;move(pillButton,at-160);}
-            key(mix(mix(mix(mix(mix(mix(mix(1,message),side),pill),record),(long)(share*160)),color*31L+size),mix(calm,(resting?1:0)|(likely?2:0)|(tip?4:0))));
+            if(at!=pillAt){pillAt=at;move(pillButton,at-160);move(stayButton,at+109);}
+            key(mix(mix(mix(mix(mix(mix(mix(1,message),side),pill),record),(long)(share*160)),color*31L+size),mix(calm,(resting?1:0)|(likely?2:0)|(tip?4:0)|(stay?8:0))));
         }
         private int pillAt=540;
         @Override void paint(Canvas c) {
@@ -965,6 +968,13 @@ final class LiftHud extends FrameLayout {
                 float x=i==0?305:775;
                 fill(Look.RAISED);c.drawCircle(x,1286,36,p);
                 text(c,i==0?"−10":"+10",x,1295,25,WHITE,semi,60);
+            }
+            if(stay) {                                 // no countdown: they rest and go on with the same set
+                float x=pillAt+152;
+                fill(Look.RAISED);c.drawCircle(x,1286,36,p);
+                stroke(WHITE,4);p.setStrokeCap(Paint.Cap.ROUND);
+                c.drawLine(x-11,1275,x+11,1297,p);c.drawLine(x+11,1275,x-11,1297,p);
+                p.setStrokeCap(Paint.Cap.BUTT);
             }
         }
     }

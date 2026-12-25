@@ -2,7 +2,7 @@ package app.homegym;
 
 /** One wish from a person. Made by the screen, menus and watch. Only LiftSession.act() reads it. */
 final class LiftIntent {
-    enum Kind {ON,OFF,STEP_WEIGHT,SET_WEIGHT,MODES,PAUSE,RESUME,NEXT,BACK,JUMP,SKIP_REST,ADD_REST,END_SET,SWAP,JOIN,LEAVE,FINISH,DISCARD,TEST}
+    enum Kind {ON,OFF,STEP_WEIGHT,SET_WEIGHT,MODES,PAUSE,RESUME,NEXT,BACK,JUMP,SKIP_REST,ADD_REST,END_SET,STAY,SWAP,JOIN,LEAVE,FINISH,DISCARD,TEST}
     final Kind kind;
     final LiftState.Who from;
     final int lifter;              // who asked, -1 = the screen

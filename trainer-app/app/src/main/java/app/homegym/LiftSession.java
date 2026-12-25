@@ -187,6 +187,9 @@ final class LiftSession implements LiftControl.Listener {
                 break;
             case STEP_WEIGHT:case SET_WEIGHT:case MODES:change(i);break;
             case NEXT:case END_SET:whenOff(i.from,this::next);break;
+            case STAY:                                     // a breather: the set waits as long as it takes
+                if(stage==Stage.SHORT && runs){clock(Stage.SHORT,0);mark();}
+                break;
             case BACK:back(i.from);break;
             case JUMP:whenOff(i.from,()->jump(i.value));break;
             case SKIP_REST:

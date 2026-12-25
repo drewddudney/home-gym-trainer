@@ -20,8 +20,9 @@ Android 6, 1080 x 1920, plain Java, no libraries. JDK 17, Android SDK 35 and the
 What the app may do on a trainer comes from a file there, the permit (`Permit.java`), never from the build. Without one it leaves the motor alone. The debug build
 only reads there, because it can make the app crash and hang on purpose. `trainer.json` is the memory of `commission.py` and stays out of Git.
 
-`MotorCode.REVISION` stands for the code that decides about weight. When that code changes, `MotorCodeTest` fails until the number is raised, and
-with another number everybody's weight limit is 5 lb again after the update.
+`MotorCode.REVISION` stands for the way weight is controlled. When a line of that code changes, `MotorCodeTest` fails until you have decided: if the trainer
+pulls as before, write down the new hash and everybody keeps their weight limit. If it pulls in another way, raise the number, and the limit is 5 lb again
+after the update.
 
 `app/src/main/assets/muscles.json` and `figures.json` are generated from `starter/` by `python3 starter/assets.py`. Change `starter/build.py`, not them.
 

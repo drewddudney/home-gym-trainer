@@ -163,7 +163,7 @@ builds: [TRAINER.md](TRAINER.md) says how to update it.
 Installing needs the small helper that also does sleep and restart, see step 8 of [TRAINER.md](TRAINER.md).
 Without it, or if you like it better, do it from the computer: `python3 trainer-app/tools/commission.py update --owner-approved`.
 
-Some versions change how weight is controlled. The page says so before you install, and your weight limit is 5 lb again until you raise it.
+Your weight limit stays as you set it. Should a version change how weight is controlled, the page says so before you install, and the limit is 5 lb again until you raise it.
 
 **Going back.** If the new app does not start properly, the helper puts the one from before back by itself, with everything it had stored, and the page
 says so. If it starts but you don't like it, [TRAINER.md](TRAINER.md) says how to put the old one back by hand. The server: stop it, `git checkout`

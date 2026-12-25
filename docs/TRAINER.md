@@ -128,7 +128,7 @@ Only then choose "No limit".
 It wants an app at `full`, the weight proven off and no workout open. It fetches the newest release (or takes `--apk FILE`), which has to be signed with the same key as the
 one you have, copies the old file to your computer, installs the new one and asks it whether the weight is off. If the new one doesn't answer, the old one comes back, with
 everything it had stored. The stage stays.
-**Start again with a light set.** When a version controls weight in a new way, the weight limit is 5 lb again until you raise it, and the app says so on its first page.
+**Start again with a light set.** Your weight limit stays as you set it. Only when a version controls weight in a new way, is it 5 lb again until you raise it, and the app says so on its first page.
 
 ## 7. Going back, and coming again
 
@@ -210,8 +210,8 @@ You need JDK 17, the Android SDK with its build tools and a signing key. Keep th
     apksigner sign --ks ~/home-gym.jks --out home-gym-own.apk aligned.apk
     python3 tools/commission.py install --apk home-gym-own.apk --owner-approved
 
-From there on everything is the same, with `--apk`. Raise `versionCode` for each update. When you change code that decides about weight, a test
-fails and asks for a new `MotorCode.REVISION`: then the weight limit is 5 lb again after the update.
+From there on everything is the same, with `--apk`. Raise `versionCode` for each update. When you change code around the weight, a test
+fails and asks whether the trainer pulls in another way now. Only if you say so there (`MotorCode.REVISION`) is the weight limit 5 lb again after the update.
 
 The debug build always stays read-only on a trainer, whatever the permit says. It has tools that make the app crash and hang.
 

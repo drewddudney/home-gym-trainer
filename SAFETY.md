@@ -16,7 +16,7 @@ This software turns a motor on and off that can pull harder than you can hold. P
 - A new install is read-only. Weight opens step by step, and each step needs proof of the one before.
 - A second program on the trainer watches the first one. If the app hangs or dies, it turns the weight off.
 - Weight goes off when you pause, skip, end a set or leave the screen, and it is checked that it really went off.
-- The number of pounds that can be set is limited. After an update that controls weight in a new way the limit is 5 lb again.
+- The number of pounds that can be set is limited. On a trainer that was just set up the limit is 5 lb, until you raise it. After an update that controls weight in a new way it is 5 lb again.
 - The optional watch app can turn weight on too, but only during your own set, and one tap counts once. The trainer decides.
 
 The app does this on our own trainer, the only one it has run on. This public version, its releases and the tool that installs them have only been tried on an emulator. **None of it is a safety system.** A program can't promise that a motor stops.
