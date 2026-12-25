@@ -8,3 +8,7 @@ local.properties
 # this trainer's settings and the proof of its stages: never publish them
 trainer.json
 trainer-proofs.json
+*.new
+# releases it has fetched
+*.apk
+*.part

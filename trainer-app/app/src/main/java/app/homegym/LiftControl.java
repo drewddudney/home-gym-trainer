@@ -29,6 +29,6 @@ interface LiftControl {
     /** Rack, prove, load 5 lb. Used for rests, partner hand-over, pause, menus. */
     void neutral();
     LiftState state();
-    /** Highest peak() allowed right now, tenths. 0 = weight is not switched on in this build. */
+    /** Highest peak() allowed right now, tenths. 0 = weight is not open on this trainer. */
     int cap();
 }

@@ -8,6 +8,7 @@ import sqlite3
 
 from companion import installation
 from companion.household import local_household
+from gym.updates import NOWHERE, Busy, Updates
 
 PLACES = {None: '-', 0: 'first', 1: 'second'}          # who a machine wakes the watch of
 
@@ -33,6 +34,37 @@ def overview(home):
         print(f"  {grant['id']}  {grant['kind']}  {grant['login'] or grant['name']}   {permissions}")
     if not state['access']:
         print('  No devices or accounts have access yet.')
+
+
+def look_for_updates(updates, what, repository):
+    if repository is not None and what != 'on':
+        raise ValueError('--repository belongs to "updates on"')
+    if what != 'check':
+        updates.turn(what == 'on', repository)
+        if what == 'off':
+            print('Updates are off. This computer does not contact GitHub.')
+            return
+        if not updates.settings()['repository']:
+            updates.turn(False)
+            raise ValueError(NOWHERE)
+        print('Updates are on. Once a day the server asks github.com/%s for a new version of the trainer app and downloads it.\n'
+              'GitHub sees the internet address of this home, as with every download, and nothing about your household.\n'
+              'Nothing is installed until somebody taps Install on the trainer. Look now: updates check'
+              % updates.settings()['repository'])
+        return
+    if not updates.settings()['on']:
+        raise ValueError('Updates are off. Turn them on with: updates on')
+    try:
+        updates.look()
+    except Busy:
+        raise ValueError('The server is looking at this moment. Try again in a minute.') from None
+    found = updates.status()
+    if found['why']:
+        raise ValueError(found['why'])
+    print({'none': 'There is no ready-made version yet.',
+           'ready': 'Version %s of the trainer app is ready here. Install it on the trainer: Controls, Update.',
+           'server-too-old': 'Version %s of the trainer app needs a newer server. Update this server first.'}[found['state']]
+          % (() if found['state'] == 'none' else found['version']))
 
 
 def main():
@@ -77,6 +109,9 @@ def main():
     allowed = bike.add_mutually_exclusive_group(required=True)
     allowed.add_argument('--person', action='append', help='one allowed rider (repeatable)')
     allowed.add_argument('--all', action='store_true', help='include everyone currently in this household')
+    updates = commands.add_parser('updates', help='look on GitHub once a day for a new version of the trainer app, or stop that')
+    updates.add_argument('what', choices=('on', 'off', 'check'))
+    updates.add_argument('--repository', help='owner/name of a fork that makes its own releases; empty = the one of release.json')
     race = commands.add_parser('competition', help='set a prize or disable it with zero')
     race.add_argument('--monthly-dollars', type=int, required=True)
     race.add_argument('--start', help='first prize month, YYYY-MM')
@@ -119,6 +154,8 @@ def main():
         elif args.action == 'competition':
             home.bikes.competition(args.monthly_dollars, args.start)
             print('Competition updated.')
+        elif args.action == 'updates':
+            look_for_updates(Updates(home.data), args.what, args.repository)
         elif args.action == 'status' and args.json:
             print(json.dumps(home.status()))
         else:

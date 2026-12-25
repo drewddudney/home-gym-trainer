@@ -88,7 +88,7 @@ public final class GuardService extends Service implements MotorBinder.Events {
         f=new IntentFilter(Intent.ACTION_PACKAGE_CHANGED);
         f.addAction(Intent.ACTION_PACKAGE_ADDED);f.addAction(Intent.ACTION_PACKAGE_REMOVED);f.addDataScheme("package");
         registerReceiver(system,f);
-        if(endpoint.level()==Arming.Level.WATCH){stop();return;}  // a read-only build has nothing to take off
+        if(endpoint.level()==Arming.Level.WATCH){stop();return;}  // an app that may only read has nothing to take off
         watch.post(tick);
         motor.open();
     }

@@ -6,7 +6,7 @@ import java.io.IOException;
 /** The household server, always at the trainer's own address: a private tunnel or "adb reverse" leads to it. */
 final class HouseholdEndpoint {
     static final boolean EMULATOR="ranchu".equals(Build.HARDWARE)||"goldfish".equals(Build.HARDWARE);
-    static final String BASE="http://127.0.0.1:"+BuildConfig.SERVER_PORT;
+    static final String BASE="http://127.0.0.1:"+Permit.here().server;
     static final String STORE="pi-v1";
     /** What an emulator is called. Only a household that was set up with this name takes its simulated lifts: never a real one. */
     static final String TEST_TABLET="test-tablet";

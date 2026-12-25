@@ -508,7 +508,7 @@ public class LiftScreenTest {
     @Test public void weightControlIsRefusedInPlainWords() {
         assertEquals("",LiftFlow.blocker(MotorEndpoint.SIMULATOR,Arming.Level.FULL,""));
         assertEquals("",LiftFlow.blocker(MotorEndpoint.TRAINER,Arming.Level.FULL,""));
-        assertEquals("This version only reads the trainer. It cannot turn weight on.",LiftFlow.blocker(MotorEndpoint.TRAINER,Arming.Level.WATCH,""));
+        assertEquals("The app may only read this trainer. It cannot turn weight on.",LiftFlow.blocker(MotorEndpoint.TRAINER,Arming.Level.WATCH,""));
         assertFalse(LiftFlow.blocker(MotorEndpoint.TRAINER,Arming.Level.NEUTRAL,"").isEmpty());
         assertFalse(LiftFlow.blocker(MotorEndpoint.NONE,Arming.Level.WATCH,"").isEmpty());
         assertEquals("The original app is on, so this app gives no weight.",LiftFlow.blocker(MotorEndpoint.TRAINER,Arming.Level.FULL,"The original app is on"));

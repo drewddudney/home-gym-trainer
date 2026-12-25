@@ -14,6 +14,7 @@ public final class GymApp extends Application {
     @Override public void onCreate() {
         super.onCreate();
         String here=process();
+        Log.i("HomeGymPermit",here+": "+Permit.here().word);            // each of the three reads it now, and never again
         boolean app=!here.contains(":"),guard=here.endsWith(":guard");
         Thread.setDefaultUncaughtExceptionHandler((t,e)->{
             try {

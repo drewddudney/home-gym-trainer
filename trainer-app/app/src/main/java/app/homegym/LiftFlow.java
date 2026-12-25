@@ -77,11 +77,12 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
     /** Why weight control is not available here, in a sentence for the lifter; "" = it is. */
     static String blocker(android.content.Context c) {
         MotorEndpoint here=MotorEndpoint.here(c);
-        return blocker(here,here.level(),here==MotorEndpoint.NONE?"":HouseholdOut.blocker(c));
+        String locked=Commissioning.locked(c);
+        return !locked.isEmpty()?locked:blocker(here,here.level(),here==MotorEndpoint.NONE?"":HouseholdOut.blocker(c));
     }
     static String blocker(MotorEndpoint here,Arming.Level level,String household) {
         if(here==MotorEndpoint.NONE)return "This device has no trainer. Weight control works only on the trainer itself.";
-        if(level!=Arming.Level.FULL)return "This version only reads the trainer. It cannot turn weight on.";
+        if(level!=Arming.Level.FULL)return "The app may only read this trainer. It cannot turn weight on.";
         return household==null || household.isEmpty()?"":household+", so this app gives no weight.";
     }
     /** Something of a workout is open: shown, or put aside with "Save & exit". */
@@ -106,6 +107,7 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
             List<LiftTurn> turns=null;
             Map<String,JSONObject> all=null;
             String problem=null;
+            int cap=motor.cap()==0?LoadSpec.MAX:motor.cap();
             try {
                 JSONObject detail=Recipes.get(a,source.id,people);
                 all=Recipes.forStart();
@@ -117,7 +119,7 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
                 ModeLock.read(a);
                 turns=LiftPlan.read(detail,all,ready);
                 turns=swapped(turns,source,plan,all,ready.simulated);
-                asShown(turns,plan,totals,edits,recovery,motor.cap()==0?LoadSpec.MAX:motor.cap());
+                asShown(turns,plan,totals,edits,recovery,cap);
             } catch(LiftPlan.Refused refused) {
                 problem=refused.getMessage();
             } catch(Exception e) {
@@ -136,6 +138,8 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
                 movements=known;
                 remembered=remember(list,plan,totals);
                 List<String> notes=notes(list);
+                String limit=WeightLimit.before(a,list,cap);
+                if(!limit.isEmpty())notes.add(0,limit);
                 if(notes.isEmpty()){begin(made,list);return;}
                 ask("Before you start",android.text.TextUtils.join("\n\n",notes),new String[]{"Start workout"},i->begin(made,list));
             });
@@ -574,7 +578,7 @@ final class LiftFlow implements LiftHost,LiftControl.Listener,LiftHud.Owner,Lift
     private void openLink() {
         MotorEndpoint here=MotorEndpoint.here(a);
         if(session!=null)motor.open(session);
-        // Read-only builds leave the trainer alone until somebody opens the monitor.
+        // An app that may only read leaves the trainer alone until somebody opens the monitor.
         else if(here!=MotorEndpoint.NONE && here.level()!=Arming.Level.WATCH)motor.open(this);
     }
 

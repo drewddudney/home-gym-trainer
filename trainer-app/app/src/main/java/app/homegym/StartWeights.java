@@ -59,6 +59,8 @@ final class StartWeights {
     }
     /** dial = the trainer will give this weight, never more than cap. Else reps are written down by hand. */
     StartWeights mode(boolean dial,int cap){this.dial=dial;this.cap=cap;return this;}
+    /** Why the numbers go no higher, "" without a limit. */
+    String limit(){return dial && cap<LoadSpec.MAX?"Weight limit: "+WeightLimit.name(cap)+" per arm.":"";}
     void bar(int step){Shape s=shapes[step];shapes[step]=new Shape(s.modes,true,s.reps,s.percent);}
     boolean isBar(int step){return shapes[step].bar;}
     void total(int owner,int step,double lb,String where) {

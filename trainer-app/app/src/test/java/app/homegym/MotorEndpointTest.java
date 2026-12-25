@@ -5,19 +5,24 @@ import static org.junit.Assert.*;
 
 public class MotorEndpointTest {
     @Test public void onlyKnownHardware() {
-        assertEquals(MotorEndpoint.SIMULATOR,MotorEndpoint.pick("ranchu",23,"x"));
-        assertEquals(MotorEndpoint.SIMULATOR,MotorEndpoint.pick("goldfish",30,null));
-        // Same tablet type, but not this trainer.
-        assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick("mt8163",23,"another"));
-        assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick("mt8163",23,null));
-        assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick("qcom",34,"x"));
-        assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick(null,23,"x"));
+        String x="2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881";       // SHA-256 of "x"
+        for(String unit:new String[]{"",x}) {
+            assertEquals(MotorEndpoint.SIMULATOR,MotorEndpoint.pick("ranchu",23,"x",unit));
+            assertEquals(MotorEndpoint.SIMULATOR,MotorEndpoint.pick("goldfish",30,null,unit));
+            // Same tablet type, but not this trainer.
+            assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick("mt8163",23,"another",unit));
+            assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick("mt8163",23,null,unit));
+            assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick("qcom",34,"x",unit));
+            assertEquals(MotorEndpoint.NONE,MotorEndpoint.pick(null,23,"x",unit));
+        }
+        assertEquals("nobody set this one up",MotorEndpoint.NONE,MotorEndpoint.pick("mt8163",23,"x",""));
+        assertEquals(MotorEndpoint.TRAINER,MotorEndpoint.pick("mt8163",23,"x",x));
     }
     @Test public void levels() {
-        for(String build:new String[]{"watch","neutral","full","FULL","",null}) {
+        for(String build:new String[]{"watch","neutral","trial","full","FULL","",null}) {
             assertEquals(Arming.Level.FULL,MotorEndpoint.SIMULATOR.level(build));
             assertEquals(Arming.Level.WATCH,MotorEndpoint.NONE.level(build));
-            Arming.Level real="full".equals(build)?Arming.Level.FULL:"neutral".equals(build)?Arming.Level.NEUTRAL:Arming.Level.WATCH;
+            Arming.Level real="full".equals(build) || "trial".equals(build)?Arming.Level.FULL:"neutral".equals(build)?Arming.Level.NEUTRAL:Arming.Level.WATCH;
             assertEquals(real,MotorEndpoint.TRAINER.level(build));
         }
     }

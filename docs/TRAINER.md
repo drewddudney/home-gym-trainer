@@ -2,14 +2,14 @@
 
 > [!CAUTION]
 > **The app runs on one real trainer, ours.** It got there by the same four stages, but with our older tools. The tool described here,
-> `commission.py`, is new and has not been used on a real trainer yet. Another
+> `commission.py`, and the file it writes for the app are new and have not been used on a real trainer yet. Another
 > unit, another motor board or another version of its software can behave differently, and then the weight can come on
 > when it shouldn't, or stay on. Read [SAFETY.md](../SAFETY.md) first. Try everything on an emulator before
 > ([TRY_IT.md](TRY_IT.md)). You do this at your own risk.
 
-The app starts read-only and gets three more stages, one after the other. Each is a build of its own. The tool
-`trainer-app/tools/commission.py` builds and installs a stage only when the one before it was checked by you, on this trainer, with this
-installation. There is no switch to jump over a stage.
+There is one app file for everybody. What it may do on your trainer is in a small file there, the **permit**, which only the tool on your computer
+writes. Without a permit the app leaves the motor alone. It starts read-only and gets three more stages, one after the other. The
+tool opens a stage only when the one before it was checked by you, on this trainer, with this installation. There is no switch to jump over a stage.
 
 | Stage | What the app may do | What you check |
 | --- | --- | --- |
@@ -26,42 +26,24 @@ installation. There is no switch to jump over a stage.
 - **Root on the trainer**, with `su -c "command"` working from `adb shell`. How to get it isn't part of this project. Make a full backup of
   the trainer first, and try to put it back.
 - **The maker's own app stays installed.** It's your way back. The tool only switches it off and on.
-- A computer with a USB cable to the trainer, Python 3.11 or newer, JDK 17 and the Android SDK with its build tools (`ANDROID_HOME` set).
+- A computer with a USB cable to the trainer, Python 3.11 or newer, and `adb` from Android's "SDK Platform Tools", in the PATH or below `ANDROID_HOME`. Nothing else: no
+  Android SDK, no Java, no key of your own.
 - The household server, made for this trainer: `python3 server/setup_server.py ... --trainer-serial SERIAL`, with the serial that
   `adb shell getprop ro.serialno` prints. See [HOUSEHOLD.md](HOUSEHOLD.md).
 - A second person for the checks with weight, who stands at the plug.
 
-## 1. A signing key of your own
+All commands below are typed in the folder `trainer-app`. `--owner-approved` means: it is your trainer, nobody is using it, and you stand beside it.
 
-Android takes updates only from the same key, and the proofs belong to this key. Keep the file and its password; without them you start
-again with `watch`.
+## 1. Tell the tool which trainer it is
 
-    keytool -genkeypair -keystore ~/home-gym.jks -alias homegym -keyalg RSA -keysize 3072 -validity 20000
+    python3 tools/commission.py pair --owner-approved
 
-## 2. Tell the project which trainer it is
+It says which motor service the trainer has, with its SHA-256. The app will work with exactly this file and lock when it changes. Nobody has replaced
+it? Then the same once more, with the number it printed:
 
-Look at the motor service yourself first. The app will work with exactly this file and lock when it changes.
+    python3 tools/commission.py pair --owner-approved --motor-sha THE_SHA256
 
-    adb shell pm path com.riptlabs.mcb.service           # package:/the/path.apk
-    adb pull /the/path.apk motor-service.apk
-    shasum -a 256 motor-service.apk
-
-    cd trainer-app
-    python3 tools/commission.py pair --motor-sha THE_SHA256 --owner-approved
-
-This makes `trainer-app/trainer.json`. It holds hashes of the serial number and of the motor service, your signing key's fingerprint, the stage and
-two ports. Git ignores it. Don't publish it, and don't write the hashes in by hand.
-
-| Setting | Meaning |
-| --- | --- |
-| `stage` | What the next build is: `watch`, `neutral`, `trial` or `full` |
-| `serverPort` | The port of the household server, usually 8744. The same number on the trainer and on the server |
-| `musicPort` | The port of the optional music part, usually 8758 |
-| `otherApps` | Package names of other training apps you've put on this trainer. While one of them is switched on, Home Gym doesn't touch the motor |
-
-The debug build always stays read-only on a trainer, whatever the file says. It has tools that make the app crash and hang.
-
-## 3. The way to the server
+## 2. The way to the server
 
 The app talks to `127.0.0.1:8744` on the trainer itself, and a private way has to lead from there to the server. The simplest one, while the USB
 cable is connected to the computer with the server:
@@ -71,37 +53,35 @@ cable is connected to the computer with the server:
 For every day you want a tunnel without a cable: see step 3 of [HOUSEHOLD.md](HOUSEHOLD.md#3-connect-the-trainer). **Never open the port to your network or
 the internet: it has no password.** Without a server the app keeps workouts on the trainer and sends them later.
 
-## 4. One round for each stage
+## 3. Put the app on it
 
-**Build and sign.** Android Studio can do this too, but it has to be the release build.
-
-    ./gradlew :app:assembleRelease
-    zipalign -f 4 app/build/outputs/apk/release/app-release-unsigned.apk home-gym-aligned.apk
-    apksigner sign --ks ~/home-gym.jks --out home-gym-watch.apk home-gym-aligned.apk
-    python3 tools/commission.py signer --apk home-gym-watch.apk        # only once, with the first one
-
-**Install.** Nobody at the trainer, handles on the arms, no workout open, the maker's app switched off:
+Nobody at the trainer, handles on the arms, no workout open, the maker's app switched off:
 
     adb shell su -c '"pm disable-user --user 0 com.tonal.apps.machineclient2.beta"'
-    python3 tools/commission.py install --apk home-gym-watch.apk --owner-approved
+    python3 tools/commission.py install --owner-approved
 
-The very first time also give the app its two permissions, for brightness and sleep time and for the names of the Wi-Fi networks nearby:
+This fetches the newest release from the place on GitHub where you cloned this project, checks it, and puts the app there at stage `watch`. Rather download it yourself, or no `git clone`?
+Name the file with `--apk FILE`.
+It also gives the app two permissions of Android, for brightness and sleep time and for the names of the Wi-Fi networks nearby.
 
-    adb shell appops set app.homegym WRITE_SETTINGS allow
-    adb shell pm grant app.homegym android.permission.ACCESS_COARSE_LOCATION
+## 4. Check, say so, next stage
 
-**Check**, with the list of this stage below.
+**Check** the stage with its list below. The first page of the app says in yellow what it may do so far, and `python3 tools/commission.py check --owner-approved` says it too, with
+what comes next.
 
 **Say that it passed.** Handles on the arms, weight off. The tool asks the app for a fresh reading; when that doesn't say "weight off, handles
-docked", there is no proof.
+docked", there is no proof. Then it stops the app, opens the next stage and looks again. If the app doesn't run there, it goes back to the stage it had.
+Nobody touches the trainer until the tool is done.
 
-    python3 tools/commission.py attest --apk home-gym-watch.apk --firmware 5.2.18.0 --supervised-pass --owner-approved
+    python3 tools/commission.py attest --stage watch --firmware 5.2.18.0 --supervised-pass --owner-approved
 
-The firmware: hold **HOME GYM** on the first page, then **Sensor monitor**, **Open monitor**, **Check link**. "FRESH BOARD INFO" means that the board
+After the next checks the same with `--stage neutral`, and then with `--stage trial`. After that it's `full`.
+
+The firmware: hold **Home Gym** on the first page, then **Sensor monitor**, **Open monitor**, **Check link**. "FRESH BOARD INFO" means that the board
 is the one this app knows. "FIRMWARE CHANGED" means that it is another one: stop there.
 
-**Next stage.** Change `"stage"` in `trainer.json`, build, sign, install, check. Without the proof the build itself stops and names the missing one.
-Don't uninstall in between: a new installation is a new beginning, and old proofs don't count for it.
+Don't uninstall in between: a new installation is a new beginning, and old proofs don't count for it. If the cable falls out in the middle, nothing is open that you
+haven't checked. `check` says where you are, and `apply` finishes what was cut off.
 
 ## 5. What to check
 
@@ -141,7 +121,16 @@ Still pulling? Pull the plug.
 
 Only then choose "No limit".
 
-## 6. Going back, and coming again
+## 6. A newer version
+
+    python3 tools/commission.py update --owner-approved
+
+It wants an app at `full`, the weight proven off and no workout open. It fetches the newest release (or takes `--apk FILE`), which has to be signed with the same key as the
+one you have, copies the old file to your computer, installs the new one and asks it whether the weight is off. If the new one doesn't answer, the old one comes back, with
+everything it had stored. The stage stays.
+**Start again with a light set.** When a version controls weight in a new way, the weight limit is 5 lb again until you raise it, and the app says so on its first page.
+
+## 7. Going back, and coming again
 
     python3 tools/commission.py back  --owner-approved        # weight proven off, Home Gym off, the maker's app on
     python3 tools/commission.py forth --owner-approved        # the other way round
@@ -151,13 +140,80 @@ that fails, this is all it does:
 
     adb shell su -c '"pm disable-user --user 0 app.homegym; pm enable com.tonal.apps.machineclient2.beta"'
 
-A later version of the app is an update of `full`: raise `versionCode`, build, sign, `install`, and start again with a light set.
+`install` and `apply` know `--unseen` too, for the same case. It never helps while the app says that the weight is on.
 
-## 7. Optional: sleep, restart and the start by itself
+## 8. Optional: sleep, restart, new versions and the start by itself
 
 An app may not put the trainer to sleep or restart it. The small script `trainer-app/tools/device/helper.sh` does that as root, only on a tap in the app
 and only after the weight is proven off. It also opens Home Gym after a restart, and brings back the maker's app when somebody taps **Original
 App**. How to put it on the trainer is in its first lines. It needs a root solution that runs scripts in `/data/adb/service.d`.
+
+It also installs a new version of the app when somebody taps **Install** on the page **Update**. How the trainer hears of one is in
+[HOUSEHOLD.md](HOUSEHOLD.md#updating). The helper:
+
+1. copies the app that runs and the new one, and looks whether there is enough room;
+2. looks for itself whether the weight is off and no workout is open. Until then the app takes the request back when weight comes on, when
+   somebody opens a workout, and when you tap **Cancel** or leave the page. After that Android installs, and no weight comes on;
+3. ends the app, copies its databases and settings, and lets Android install the new one. Android refuses a file that is signed with another key;
+4. opens it and waits up to 90 seconds until it runs and says its version;
+5. otherwise puts the old one back, with the databases and settings as they were, and says so on the page.
+
+You can pull the plug at any point: after the next start it finishes, or goes back. The permit, the stage and your weight limit stay; only a version that
+controls weight in a new way begins with 5 lb again. It only does this for an app at stage `full`. What it did is in `/data/adb/homegym/helper.log`.
+
+The helper and `commission.py` never install at the same time: whoever comes second refuses. If the trainer still says so after a cut cable, run
+`commission.py update` once more. If the computer still says so, restart the trainer.
+
+The version from before stays in `/data/adb/homegym/before.apk`. To go back to it later, with the handles docked and nobody at the trainer:
+
+    adb shell su -c '"cp /data/adb/homegym/before.apk /data/local/tmp/before.apk; chmod 644 /data/local/tmp/before.apk"'
+    adb shell su -c '"pm install -r -d /data/local/tmp/before.apk"'
+
+Your workouts stay. If the newer version had changed how it stores them, the old one may not open them; then install the newer one again.
+
+The helper is not part of the app. When the notes of a version say that it changed, delete the old one, copy the new one to the same place and restart the
+trainer.
+
+## What the tool remembers
+
+`trainer-app/trainer.json` holds hashes of the serial number, the motor service, the app file and its signing key, and four settings. `trainer-proofs.json` holds what you have checked. Git
+ignores both. Keep them, don't publish them, and don't write the hashes in by hand. After a change of a setting: `python3 tools/commission.py apply --owner-approved`.
+
+| Setting | Meaning |
+| --- | --- |
+| `serverPort` | The port of the household server, usually 8744. The same number on the trainer and on the server |
+| `musicPort` | The port of the optional music part, usually 8758 |
+| `otherApps` | Package names of other training apps you've put on this trainer. While one of them is switched on, Home Gym doesn't touch the motor |
+| `repository` | Where releases come from on GitHub, as `OWNER/NAME`. Empty: what `release.json` in the top folder says |
+
+The permit on the trainer is `/data/data/app.homegym/files/permit`. Root owns it and the app can only read it. It names this trainer, its motor service, this installation, the
+stage and the settings above. If anything about it is odd, the app leaves the motor alone or only reads.
+
+**Lost these two files, or another computer?** The app goes on as it is. To change anything, begin again: `pair`, then `install --again`, then the stages.
+
+**Files of the older tool**, which built the app once for each stage, are refused: those proofs were made for another app file. Move them away and
+begin again with `pair`. An app signed with a key of your own has to be uninstalled first. Before you do that, let it send its workouts to the server.
+
+## When the motor service has changed
+
+The app says so on its first page and gives no weight, and the tool refuses everything but `back`. An update of the trainer's own software may have done it, and may
+have brought other firmware too. Our app knows only the old one, so the right thing is `back`. If you are sure that it is only the file: move
+`trainer.json` and `trainer-proofs.json` away, `pair` with a look at the new file, `install --again`, and every stage from the beginning.
+
+## A build of your own
+
+You need JDK 17, the Android SDK with its build tools and a signing key. Keep the key and its password: Android takes updates only from the same key.
+
+    keytool -genkeypair -keystore ~/home-gym.jks -alias homegym -keyalg RSA -keysize 3072 -validity 20000
+    ./gradlew :app:assembleRelease
+    zipalign -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+    apksigner sign --ks ~/home-gym.jks --out home-gym-own.apk aligned.apk
+    python3 tools/commission.py install --apk home-gym-own.apk --owner-approved
+
+From there on everything is the same, with `--apk`. Raise `versionCode` for each update. When you change code that decides about weight, a test
+fails and asks for a new `MotorCode.REVISION`: then the weight limit is 5 lb again after the update.
+
+The debug build always stays read-only on a trainer, whatever the permit says. It has tools that make the app crash and hang.
 
 ## When something counts wrong
 

@@ -717,7 +717,8 @@ final class Details extends FrameLayout {
                 });
             }
         }
-        text(sheet,a.recovery ? "Recovery caps the set at 80%. Adjust full weight here." : "Full weight for this workout.",
+        String limit=page.limit();
+        text(sheet,!limit.isEmpty()?limit+(a.recovery?" Recovery caps the set at 80%.":""):a.recovery ? "Recovery caps the set at 80%. Adjust full weight here." : "Full weight for this workout.",
                 24,430,772,46,21,Look.medium(a),Look.SECOND,true);
         action("Apply",490,() -> {
             for (int i=0; i<edits.length; i++) page.edit(i,index,edits[i]);

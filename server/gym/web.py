@@ -6,7 +6,9 @@ A prefix answers only the requests of a workout, and only when this household ha
 from collections import namedtuple
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import re
+import shutil
 import sqlite3
 import sys
 import traceback
@@ -465,6 +467,25 @@ def clear_daily_lift(ask, day):
     return {'cleared': ask.gym.daily.clear(ask.uid, day)}
 
 
+# ---------------------------------------------------------------- a new version of the app
+@route('GET', '/local/update')
+def update(ask):
+    code = ask.query.get('code')
+    need(code is None or re.fullmatch('[0-9]{1,10}', code), 'Invalid version')
+    return ask.gym.updates.status(code and int(code))
+
+
+@route('POST', '/local/update/check')
+def look_for_update(ask):
+    ask.gym.updates.ask()
+    return ask.gym.updates.status()
+
+
+@route('GET', '/local/update/app')
+def new_app(ask):
+    return ask.gym.updates.app()
+
+
 # ---------------------------------------------------------------- HTTP
 class Handler(BaseHTTPRequestHandler):
     protocol_version, server_version, sys_version = 'HTTP/1.1', 'HomeGym/' + VERSION, ''
@@ -494,6 +515,8 @@ class Handler(BaseHTTPRequestHandler):
         self._note(answer)
         if not self.taken:
             self.close_connection = True         # nobody read the body, the next request would begin inside it
+        if hasattr(answer.value, 'read'):
+            return self.reply_file(answer.value)
         raw = b'' if answer.status == 204 else json.dumps(answer.value, ensure_ascii=False, allow_nan=False,
                                                           separators=(',', ':')).encode()
         self.reply(answer.status, raw, {**self.from_app, **answer.headers})
@@ -560,9 +583,16 @@ class Handler(BaseHTTPRequestHandler):
         except Refused:
             return False
 
+    def reply_file(self, file):
+        with file:
+            self.reply(200, None, {'Content-Type': 'application/octet-stream',
+                                   'Content-Length': str(os.fstat(file.fileno()).st_size)})
+            shutil.copyfileobj(file, self.wfile, 65536)
+
     def reply(self, status, raw, headers):
+        """raw None: the caller sends it."""
         self.send_response(status)
-        if status != 204:
+        if status != 204 and raw is not None:
             self.send_header('Content-Type', 'application/json')
             self.send_header('Content-Length', str(len(raw)))
         self.send_header('Cache-Control', 'no-store')
@@ -572,7 +602,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.close_connection:
             self.send_header('Connection', 'close')
         self.end_headers()
-        self.wfile.write(raw)
+        self.wfile.write(raw or b'')
 
     def log_message(self, *_args):
         pass

@@ -122,20 +122,62 @@ You also choose there who gets the two places for watches on each machine.
 `login` works only with `--tailscale`. `permissions` replaces the whole list, and `--write` includes reading. With `slots`
 the first name gets the first place, and a dash leaves a place empty. A key is shown once, when it's made: don't keep it in a log.
 
-## Backup, moving, updating
+## Backup and moving
 
 - **Backup:** stop the server, copy the whole data folder, start it again. It holds private health data, so keep the
   copy private too.
 - **Another computer:** stop the server here, copy the folder there, start it there. Never run both.
-- **Update:** stop, back up, `git pull`, start.
 - **Music from a phone** is a separate part: [extras/airplay](../extras/airplay/README.md).
+
+## Updating
+
+**First the server, then the app.** A new app may need a newer server; a newer server also works with the app you have.
+
+**The server.** Nobody should be lifting. Stop it, copy the data folder as above, then get the new version and start it again:
+
+    git pull
+    python3 server/run_server.py --data ~/home-gym-data
+
+With systemd: `systemctl --user stop home-gym`, copy, `git pull`, `systemctl --user start home-gym`.
+
+**The app on the trainer.** You can let the server look for new versions. That is off until you turn it on, and it needs no restart:
+
+    python3 server/manage_gym.py --data ~/home-gym-data updates on
+    python3 server/manage_gym.py --data ~/home-gym-data updates check
+    python3 server/manage_gym.py --data ~/home-gym-data updates off
+
+- `on`: while it runs, the server asks GitHub once a day for the newest release of this project, and also when somebody taps **Look now** on the
+  trainer. After a failure it tries again an hour later. `check` looks right away and says what it found.
+- Only the computer with the server contacts GitHub (`api.github.com`, `github.com` and `*.githubusercontent.com`, always HTTPS). It is an ordinary
+  download: GitHub sees your internet address, as with every page you open, and the name `home-gym`. No name, serial number, workout or key goes
+  along. The trainer itself never contacts the internet; it gets the file from your server.
+- The file waits in the folder `updates` of your data folder. `off` stops the questions.
+- Where the releases are is in `release.json` in the top folder. A copy of this project with its own releases changes that one line, and both the server and
+  `commission.py` follow. For your home only: `updates on --repository OWNER/NAME`, and `--repository ''` for the usual ones again.
+
+When there is one, the trainer has a small mark at **Update** in the controls (pull down from the top). Nothing else happens, and nothing installs
+by itself. The page says what is new. **Install** works only while no workout is open and the weight is off. The app then looks at the file once more: it
+has to be the announced one, newer, and signed with the same key as the app that runs. An app you signed yourself therefore only takes your own
+builds: [TRAINER.md](TRAINER.md) says how to update it.
+
+Installing needs the small helper that also does sleep and restart, see step 8 of [TRAINER.md](TRAINER.md).
+Without it, or if you like it better, do it from the computer: `python3 trainer-app/tools/commission.py update --owner-approved`.
+
+Some versions change how weight is controlled. The page says so before you install, and your weight limit is 5 lb again until you raise it.
+
+**Going back.** If the new app does not start properly, the helper puts the one from before back by itself, with everything it had stored, and the page
+says so. If it starts but you don't like it, [TRAINER.md](TRAINER.md) says how to put the old one back by hand. The server: stop it, `git checkout`
+the version you had, and use the copy of the data folder you made before. What was lifted in between is only in the newer folder.
 
 ## When something doesn't work
 
 | What you see | What it means |
 | --- | --- |
 | The trainer says "Offline copy" and new workouts don't arrive | The way in step 3 is down, or the serial isn't the one of this trainer. `manage_gym.py ... status` says whether a trainer is set. A wrong serial: stop the server, correct `trainerSerial` in `household.json`, start it |
-| `Address already in use` | Another program, or a second server, has the port. Stop it, or make the household with `--port` and build the app with the same `serverPort` |
+| `Address already in use` | Another program, or a second server, has the port. Stop it, or make the household with `--port`, write the same `serverPort` into `trainer-app/trainer.json` and run `commission.py apply` ([TRAINER.md](TRAINER.md)) |
 | `No household in ...` | `--data` points to another folder |
 | `household.json is not one of this server` | The folder was made by something else, or changed by hand |
+| **Update** on the trainer says "That did not work" | The page has the reason under it. "Does not answer": the computer with the server is not on the internet, or a firewall keeps `github.com`, `api.github.com` or `*.githubusercontent.com` away. "Certificate check": its clock is wrong, or it is missing the usual certificates |
+| It says "Update your home server first" | `git pull` and a restart of the server, see [Updating](#updating) |
+| It says "The helper did not do it" | The helper is not on the trainer or not running (step 8 of [TRAINER.md](TRAINER.md)), or it could not prove that the weight is off: put the handles back |
 | A phone gets "unauthorized" | Its key was taken back, or it was copied incompletely. Make a new one |

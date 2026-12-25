@@ -273,6 +273,15 @@ final class PiClient implements AutoCloseable {
     }
     static JSONObject colors() throws IOException {return object(json("/local/profiles/colors",null,null,null,0,0,null));}
 
+    // Only for UpdateDesk: a new version of this app that the home server has fetched. code: the one that runs here.
+    static JSONObject update(int code) throws IOException {return object(json("/local/update?code="+code,null,null,null,0,0,null));}
+    static void lookForUpdate() throws IOException {json("/local/update/check",null,null,null,0,0,null,"POST",200,null);}
+    static HttpURLConnection updateApp() throws IOException {
+        HttpURLConnection c=connection("/local/update/app");
+        c.setRequestProperty("Accept-Encoding","identity");
+        return c;
+    }
+
     private static HttpURLConnection connection(String path) throws IOException {
         if(!path.matches("/[a-zA-Z0-9_?&=/%.,:+~-]+")||path.contains("..")||path.startsWith("//"))
             throw new IOException("Invalid local route");

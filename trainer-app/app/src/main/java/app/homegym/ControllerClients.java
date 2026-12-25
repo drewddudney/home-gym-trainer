@@ -16,6 +16,7 @@ import java.util.List;
  * Keep these system calls off the UI, the sensor thread and the stop path. */
 final class ControllerClients {
     private static final String STOCK=HouseholdOut.MAKER;
+    private static final String[] OTHERS=Permit.here().others;
     private static final int LIMIT=512;
     private final StockGuard guard=new StockGuard();
     private final ActivityManager manager;
@@ -76,7 +77,7 @@ final class ControllerClients {
             if(s==null || s.service==null)return out;
             String pkg=s.service.getPackageName();
             if(STOCK.equals(pkg)){out.stock=true;out.stockService=true;}
-            for(String other:BuildConfig.OTHER_APPS)if(other.equals(pkg))out.household=true;
+            for(String other:OTHERS)if(other.equals(pkg))out.household=true;
             if(target.equals(s.service)){
                 if(match!=null)return out;
                 match=s;
@@ -100,13 +101,13 @@ final class ControllerClients {
             }
             if(p.pid==android.os.Process.myPid())ownProcess=true;
             if(p.pkgList!=null)for(String packageName:p.pkgList){
-                for(String other:BuildConfig.OTHER_APPS)if(other.equals(packageName))out.household=true;
+                for(String other:OTHERS)if(other.equals(packageName))out.household=true;
                 if(STOCK.equals(packageName) && !isPackage(p.processName,STOCK)){
                     out.stock=true;
                     out.stockService=true; // shared or unexpected process, never request cleanup
                 }
             }
-            for(String other:BuildConfig.OTHER_APPS)if(isPackage(p.processName,other))out.household=true;
+            for(String other:OTHERS)if(isPackage(p.processName,other))out.household=true;
             if(isPackage(p.processName,STOCK)){
                 out.stock=true;stockCount++;
                 out.cached=STOCK.equals(p.processName) && p.pkgList!=null && p.pkgList.length==1

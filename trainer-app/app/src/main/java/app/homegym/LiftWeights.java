@@ -127,6 +127,10 @@ final class LiftWeights {
     }
     /** The setting for the suggestion of this turn, 5 lb without one. */
     static LoadSpec spec(LiftTurn t,int cap){return WeightRule.spec(t.suggested,reps(t),t.modes,t.rules.bar,cap);}
+    /** This turn would be heavier without the owner's limit. */
+    static boolean cut(LiftTurn t,int cap) {
+        return cap<LoadSpec.MAX && t.onMachine() && !t.changedByHand && t.suggested>0 && spec(t,LoadSpec.MAX).peak()>cap;
+    }
     static int reps(LiftTurn t){return WeightRule.repsFor(t.goal,t.seconds);}
     private static double curve(int reps,LiftTurn t){return RepCounter.curve(t.rules.alternating?reps/2.0:reps);}
 }

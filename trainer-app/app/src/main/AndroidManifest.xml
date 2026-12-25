@@ -15,7 +15,6 @@
     <application android:name=".GymApp" android:label="Home Gym" android:allowBackup="false"
         android:icon="@drawable/mark" android:theme="@style/GymTheme"
         android:enableOnBackInvokedCallback="true" android:networkSecurityConfig="@xml/local_network" android:usesCleartextTraffic="true">
-        <meta-data android:name="app.homegym.stage" android:value="${homeGymStage}"/>
         <service android:name=".RecordingJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- Second process: takes the weight off when the app dies or hangs. -->
         <service android:name=".GuardService" android:process=":guard" android:exported="false" android:stopWithTask="false"/>

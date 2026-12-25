@@ -104,7 +104,10 @@ public class StartWeightsTest {
             assertEquals("the session makes 5 lb of it",answered,c.turns.get(0).spec==null && c.turns.get(0).suggested<0);
             page.mode(false,LoadSpec.MAX);assertEquals(170,page.weight(0,0,false));
         }
-        page.mode(true,LoadSpec.MAX);page.edit(0,0,120);assertEquals(120,page.weight(0,0,false));
+        page.mode(true,LoadSpec.MAX);page.edit(0,0,120);assertEquals(120,page.weight(0,0,false));assertEquals("",page.limit());
+        page.mode(true,50);assertEquals(50,page.weight(0,0,false));assertEquals(50,page.step(0,50,1));assertEquals("Weight limit: 5 lb per arm.",page.limit());
+        page.mode(false,50);assertEquals("nothing pulls when it is written down by hand","",page.limit());
+        page.mode(true,LoadSpec.MAX);
         assertEquals("another partner: still nothing",StartWeights.NEEDED,new StartWeights(c.plan,c.plan,new String[]{"a","b"}).keep(page).mode(true,LoadSpec.MAX).weight(0,2,false));
     }
     @Test public void aWeightSetOnThePageIsTheWeightOfTheDial() throws Exception {

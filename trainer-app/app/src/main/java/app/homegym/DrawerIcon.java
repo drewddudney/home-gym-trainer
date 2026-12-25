@@ -8,7 +8,7 @@ import android.view.View;
 
 /** Icons of the drawer and the music card, drawn on one 24-unit grid. From the household's own ControlIcon. */
 final class DrawerIcon extends View {
-    enum Kind {PREVIOUS,PLAY,PAUSE,NEXT,VOLUME,MUTED,DISPLAY,MIX,WIFI,BLUETOOTH,TRAINER,SLEEP,NOTE,BACK,HEADPHONES,POWER}
+    enum Kind {PREVIOUS,PLAY,PAUSE,NEXT,VOLUME,MUTED,DISPLAY,MIX,WIFI,BLUETOOTH,TRAINER,SLEEP,NOTE,BACK,HEADPHONES,POWER,UPDATE}
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Path MOON=new Path();
     static {
@@ -79,6 +79,7 @@ final class DrawerIcon extends View {
                 c.drawArc(4,4,20,20,180,180,false,ink);c.drawLine(4,12,4,17,ink);c.drawLine(20,12,20,17,ink);
                 ink.setStyle(Paint.Style.FILL_AND_STROKE);
                 c.drawRoundRect(4,14,7,20,1,1,ink);c.drawRoundRect(17,14,20,20,1,1,ink);break;
+            case UPDATE: c.drawLine(12,3,12,14.5f,ink);draw(c,7,10,12,15,17,10);c.drawLine(4.5f,20.5f,19.5f,20.5f,ink);break;
             case POWER: c.drawArc(4,5,20,21,-58,296,false,ink);c.drawLine(12,2.5f,12,11,ink);break;
         }
         if(badge>0) {

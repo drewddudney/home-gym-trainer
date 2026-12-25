@@ -16,7 +16,6 @@ final class BoardLink implements ServiceConnection {
     private static final String LAB_PKG="local.locallift.pc.mcb.simulator";
     private static final ComponentName TEST=new ComponentName(LAB_PKG,LAB_PKG+".SimulatedMcbService");
     private static final ComponentName DEVICE=new ComponentName("com.riptlabs.mcb.service","com.riptlabs.common.mcb.RiptMcbService");
-    private static final String DEVICE_HASH=BuildConfig.MOTOR_PIN;
     static boolean lab(){return "ranchu".equals(Build.HARDWARE)||"goldfish".equals(Build.HARDWARE);}
     private final ComponentName target=lab()?TEST:DEVICE;
     private static String hex(byte[] data){
@@ -27,7 +26,7 @@ final class BoardLink implements ServiceConnection {
     private int verify(Context app)throws Exception {
         MessageDigest hash=MessageDigest.getInstance("SHA-256");
         if(target==DEVICE && (!"mt8163".equals(Build.HARDWARE)||Build.VERSION.SDK_INT!=23||
-                !BuildConfig.UNIT_PIN.equals(
+                !Permit.here().unit.equals(
                         hex(hash.digest(Build.SERIAL.getBytes("UTF-8"))))))throw new SecurityException();
         PackageManager pm=app.getPackageManager();
         ServiceInfo info=pm.getServiceInfo(target,0);
@@ -43,7 +42,7 @@ final class BoardLink implements ServiceConnection {
             for(int n;(n=file.read(buffer))!=-1;)hash.update(buffer,0,n);
         }
         if(target==TEST?pm.checkSignatures(app.getPackageName(),pkg.packageName)!=PackageManager.SIGNATURE_MATCH
-                :!DEVICE_HASH.equals(hex(hash.digest())))throw new SecurityException();
+                :!Permit.here().motor.equals(hex(hash.digest())))throw new SecurityException();
         return pkg.uid;
     }
 

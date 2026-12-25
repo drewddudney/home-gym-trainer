@@ -44,7 +44,7 @@ final class Drawer {
         }
     }
 
-    private static final int HEIGHT=1060,BELOW=580,LOOK_MS=500;
+    private static final int HEIGHT=1060,ROOMY=1184,BELOW=580,LOOK_MS=500;
     private final GymScreen a;
     private final Host host;
     private final Sounds sounds;
@@ -61,6 +61,7 @@ final class Drawer {
         layer.postDelayed(this,1000);
     }};
     private FrameLayout panel,below;
+    private int high=HEIGHT;                    // ROOMY: with the row for updates, while nobody lifts
     private Slider main;
     private TextView note;
     private Runnable refresh,mine,prior;
@@ -85,6 +86,7 @@ final class Drawer {
         volume.listen(this::levels);
         SleepRequest.clear(a);
         PowerRequest.clear(a);
+        UpdateRequest.clear(a);
         levels();
     }
     /** onResume. Music goes on when the screen leaves. */
@@ -111,12 +113,13 @@ final class Drawer {
 
     void open(){if(panel==null)build();panel.animate().translationY(0).setDuration(180).start();scrim.animate().alpha(1).setDuration(180).start();}
     void close() {
-        if(whole instanceof PowerPage.Wait && !weightOn())return;      // nothing may be started while the restart is under way
+        boolean stays=whole instanceof PowerPage.Wait || whole instanceof UpdatePage && ((UpdatePage)whole).stays();
+        if(stays && !weightOn())return;        // nothing may be started while the restart or an installation is under way
         if(trainer!=null)trainer.back();
         if(panel==null)return;
         View old=panel;
         release();
-        old.animate().translationY(-HEIGHT).setDuration(160).withEndAction(()->layer.stage.removeView(old)).start();
+        old.animate().translationY(-high).setDuration(160).withEndAction(()->layer.stage.removeView(old)).start();
         scrim.animate().alpha(0).setDuration(160).withEndAction(()->{if(panel==null)scrim.setVisibility(View.GONE);}).start();
     }
     private void shut() {
@@ -131,12 +134,15 @@ final class Drawer {
         panel=below=null;refresh=null;
         if(a.back==mine)a.back=prior;
         mine=prior=null;
+        if(high==ROOMY)UpdateDesk.get(a).seen();
     }
 
     private void build() {
         prior=a.back;
         a.back=mine=this::close;
         weightWasOn=weightOn();
+        high=weightWasOn || host.lifting() || UpdateRequest.workout(a)?HEIGHT:ROOMY;
+        if(high==ROOMY)UpdateDesk.get(a).refresh();
         scrim.setAlpha(0);
         scrim.setVisibility(weightWasOn?View.GONE:View.VISIBLE);       // with weight on, the off button below stays in reach
         panel=new FrameLayout(a) {
@@ -151,10 +157,10 @@ final class Drawer {
                 return true;
             }
         };
-        GymScreen.place(layer.stage,panel,0,0,1080,HEIGHT).setTranslationY(-HEIGHT);
+        GymScreen.place(layer.stage,panel,0,0,1080,high).setTranslationY(-high);
         // No box: the page goes dark from the top, and the controls float on it.
-        GymScreen.place(panel,new View(a),0,0,1080,HEIGHT-70).setBackgroundColor(Look.GROUND);
-        Look.fade(panel,HEIGHT-70,70,true,Look.GROUND);
+        GymScreen.place(panel,new View(a),0,0,1080,high-70).setBackgroundColor(Look.GROUND);
+        Look.fade(panel,high-70,70,true,Look.GROUND);
         time("EEEE, MMMM d","EEEE, MMMM d",60,32,23,Look.medium(a),Look.SECOND);
         time("h:mm a","HH:mm",94,64,52,Look.heavy(a),Look.LABEL);
         FrameLayout off=Look.box(panel,976,74,64,64,Look.FILL,32);
@@ -167,7 +173,7 @@ final class Drawer {
         lights.setHorizontallyScrolling(false);
         GymScreen.place(panel,new MusicCard(a,music),Look.SIDE,190,MusicCard.W,MusicCard.H);
         main=GymScreen.place(panel,new Slider("Volume",VolumeSync.OVERALL,DrawerIcon.Kind.VOLUME),Look.SIDE,460,Look.WIDE,100);
-        Look.box(panel,497,HEIGHT-36,86,4,0xff747c88,2);
+        Look.box(panel,497,high-36,86,4,0xff747c88,2);
         tiles();
         levels();
         panel.postDelayed(look,LOOK_MS);
@@ -181,7 +187,7 @@ final class Drawer {
     }
     private void below(Runnable fresh) {
         if(below!=null)panel.removeView(below);
-        below=GymScreen.place(panel,new FrameLayout(a),Look.SIDE,BELOW,Look.WIDE,HEIGHT-BELOW-60);
+        below=GymScreen.place(panel,new FrameLayout(a),Look.SIDE,BELOW,Look.WIDE,high-BELOW-60);
         refresh=fresh;
     }
     /** The weight decides: when it comes on, the dial and its off button must be in view. */
@@ -199,7 +205,10 @@ final class Drawer {
         Runnable[] taps={this::mix,this::trainer,this::sleep,this::wifi,this::watches,this::display};
         Tile[] tile=new Tile[6];
         for(int i=0;i<6;i++)tile[i]=new Tile(names[i],icons[i],i%2*510,i/2*124,taps[i]);
-        note=Look.middle(below,"",0,368,Look.WIDE,44,24,Look.medium(a),Look.WARN);
+        UpdateDesk updates=high==ROOMY?UpdateDesk.get(a):null;
+        Tile update=updates==null?null:new Tile("Update",DrawerIcon.Kind.UPDATE,0,372,Look.WIDE,this::update);
+        View mark=update==null?null:Look.box(below,Look.WIDE-62,417,18,18,a.accent(),9);
+        note=Look.middle(below,"",0,high-692,Look.WIDE,44,24,Look.medium(a),Look.WARN);
         refresh=()->{
             tile[0].show("Music "+volume.percent(VolumeSync.MUSIC)+", sounds "+volume.percent(VolumeSync.SOUNDS),false,false);
             ArmState s=host.arms();
@@ -212,6 +221,9 @@ final class Drawer {
             boolean ears=HeadsetDesk.get(a).heard();
             tile[4].show(ears?"Headphones"+(w==0?"":", "+(w==1?"1 watch":w+" watches")):w==0?"No watch":w==1?"1 watch":w+" watches",ears || w>0,false);
             tile[5].show("Brightness "+screen.brightness()+"%",false,false);
+            if(update==null)return;
+            update.show(updates.news().line(BuildConfig.VERSION_NAME),false,updates.news().step==UpdateNews.Step.NOT_INSTALLED);
+            mark.setVisibility(updates.news().step==UpdateNews.Step.READY?View.VISIBLE:View.GONE);
         };
         refresh.run();
     }
@@ -222,13 +234,14 @@ final class Drawer {
         private final DrawerIcon.Kind kind;
         private final TextView state;
         private boolean lit;
-        Tile(String name,DrawerIcon.Kind kind,int x,int y,Runnable tap) {
+        Tile(String name,DrawerIcon.Kind kind,int x,int y,Runnable tap){this(name,kind,x,y,490,tap);}
+        Tile(String name,DrawerIcon.Kind kind,int x,int y,int w,Runnable tap) {
             this.kind=kind;
-            FrameLayout t=Look.box(below,x,y,490,108,Look.FILL,54);
+            FrameLayout t=Look.box(below,x,y,w,108,Look.FILL,54);
             disc=Look.box(t,14,14,80,80,Look.RAISED,40);
             art=GymScreen.place(disc,new DrawerIcon(a,kind,36,Look.LABEL),0,0,80,80);
-            Look.words(t,name,114,20,350,36,27,Look.semi(a),Look.LABEL);
-            state=Look.words(t,"",114,57,356,30,21,Look.medium(a),Look.SECOND);
+            Look.words(t,name,114,20,w-140,36,27,Look.semi(a),Look.LABEL);
+            state=Look.words(t,"",114,57,w-134,30,21,Look.medium(a),Look.SECOND);
             Look.tap(a,t,name,54,tap);
         }
         void show(String text,boolean on,boolean trouble) {
@@ -286,6 +299,12 @@ final class Drawer {
         if(weightOn()){tiles();say("Turn the weight off first.");return;}
         host.hold();
         cover(new HeadsetPage(a,this::uncover));
+    }
+    /** Over everything, so an open workout goes to its pause page. It closes when weight comes on, and takes back what it asked for. */
+    private void update() {
+        if(weightOn()){tiles();say("Turn the weight off first.");return;}
+        host.hold();
+        cover(new UpdatePage(a,host.motor(),()->{if(!((UpdatePage)whole).stays())uncover();}));
     }
     private void power() {
         if(weightOn()){tiles();say("Turn the weight off first.");return;}
@@ -404,9 +423,9 @@ final class Drawer {
                 case MotionEvent.ACTION_MOVE:
                     if(!drag && down>slop){drag=true;if(panel==null)build();}
                     if(drag && panel!=null) {
-                        float shown=Math.max(0,Math.min(HEIGHT,down));
-                        panel.setTranslationY(shown-HEIGHT);
-                        scrim.setAlpha(shown/HEIGHT);
+                        float shown=Math.max(0,Math.min(high,down));
+                        panel.setTranslationY(shown-high);
+                        scrim.setAlpha(shown/high);
                     }
                     break;
                 case MotionEvent.ACTION_UP:

@@ -8,20 +8,19 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.security.MessageDigest;
 
-/** The one motor service this device may talk to, and how much this build may do there. Never looks for another. */
+/** The one motor service this device may talk to, and how much the permit lets this installation do there. Never looks for another. */
 enum MotorEndpoint {
     SIMULATOR("local.locallift.pc.mcb.simulator","local.locallift.pc.mcb.simulator.SimulatedMcbService","local.locallift.pc.ACTION_BIND_MCB"),
     TRAINER("com.riptlabs.mcb.service","com.riptlabs.common.mcb.RiptMcbService",null),
     NONE(null,null,null);
 
     // The simulator must be signed with the key of this app: both come out of the same build. The real service is pinned by its exact file.
-    private static final String TRAINER_FILE=BuildConfig.MOTOR_PIN;
-    private static final String TRAINER_UNIT=BuildConfig.UNIT_PIN;
     /** SharedPreferences "setup", int, tenths of a pound per arm. Raised by the owner in Local Settings. */
     static final String CAP="weightCap";
 
     private static volatile MotorEndpoint chosen;
-    private static String installedLevel="watch";
+    private static volatile String stage="watch";
+    private static volatile boolean changed;
     private static volatile String checked;
     private final String pkg,cls,action;
     MotorEndpoint(String pkg,String cls,String action){this.pkg=pkg;this.cls=cls;this.action=action;}
@@ -29,34 +28,42 @@ enum MotorEndpoint {
     static MotorEndpoint here(Context c) {
         MotorEndpoint e=chosen;
         if(e==null) {
-            e=pick(Build.HARDWARE,Build.VERSION.SDK_INT,Build.SERIAL);
-            if(e==TRAINER)installedLevel=Commissioning.effective(c,BuildConfig.MOTOR_LEVEL);
+            e=pick(Build.HARDWARE,Build.VERSION.SDK_INT,Build.SERIAL,Permit.here().unit);
+            if(e==TRAINER)stage=Commissioning.effective(Permit.here(),Commissioning.enrollment(c),BuildConfig.DEBUG);
             chosen=e;
         }
         return e;
     }
-    static MotorEndpoint pick(String hardware,int sdk,String serial) {
+    /** unit: from the permit, "" without one. Then no trainer is ours. */
+    static MotorEndpoint pick(String hardware,int sdk,String serial,String unit) {
         if("ranchu".equals(hardware) || "goldfish".equals(hardware))return SIMULATOR;
         try {
-            if("mt8163".equals(hardware) && sdk==23 && serial!=null && TRAINER_UNIT.equals(hex(sha().digest(serial.getBytes("UTF-8")))))
+            if(trainer(hardware,sdk) && serial!=null && unit.equals(hex(sha().digest(serial.getBytes("UTF-8")))))
                 return TRAINER;
         } catch(Exception impossible){}
         return NONE;
     }
+    /** The kind of trainer this app knows, set up or not. */
+    static boolean trainer(){return trainer(Build.HARDWARE,Build.VERSION.SDK_INT);}
+    private static boolean trainer(String hardware,int sdk){return "mt8163".equals(hardware) && sdk==23;}
+    /** What this installation may do on the trainer: watch, neutral, trial or full. */
+    static String stage(){return changed?"watch":stage;}
+    /** Its motor service turned out to be another file than the one the permit names. Until every process starts anew nothing is sent any more. */
+    static boolean changed(){return changed;}
     ComponentName service(){return this==NONE?null:new ComponentName(pkg,cls);}
     /** Bind action. null: the real service is bound by component alone. */
     String action(){return action;}
-    Arming.Level level(){return level(installedLevel);}
-    Arming.Level level(String build) {
+    Arming.Level level(){return level(stage());}
+    Arming.Level level(String stage) {
         if(this==SIMULATOR)return Arming.Level.FULL;
-        if(this==TRAINER && ("full".equals(build) || "trial".equals(build)))return Arming.Level.FULL;
-        if(this==TRAINER && "neutral".equals(build))return Arming.Level.NEUTRAL;
+        if(this==TRAINER && ("full".equals(stage) || "trial".equals(stage)))return Arming.Level.FULL;
+        if(this==TRAINER && "neutral".equals(stage))return Arming.Level.NEUTRAL;
         return Arming.Level.WATCH;
     }
     /** Highest LoadSpec.peak() the owner allows. */
     int cap(Context c) {
-        if(this==NONE || (this==TRAINER && !"full".equals(installedLevel)))return LoadSpec.MIN;
-        return clamp(c.getSharedPreferences("setup",Context.MODE_PRIVATE).getInt(CAP,first()));
+        if(this==NONE || (this==TRAINER && !"full".equals(stage())))return LoadSpec.MIN;
+        return clamp(WeightLimit.reset(c)?LoadSpec.MIN:c.getSharedPreferences("setup",Context.MODE_PRIVATE).getInt(CAP,first()));
     }
     /** Until the owner has chosen one. */
     int first(){return this==SIMULATOR?LoadSpec.MAX:LoadSpec.MIN;}
@@ -81,13 +88,13 @@ enum MotorEndpoint {
                 byte[] buffer=new byte[65536];
                 for(int n;(n=in.read(buffer))!=-1;)sha.update(buffer,0,n);
             }
-            if(!TRAINER_FILE.equals(hex(sha.digest())))throw new SecurityException("Motor service");
+            if(!Permit.here().motor.equals(hex(sha.digest()))){changed=true;throw new SecurityException("Motor service");}
         }
         checked=now;
         return app.uid;
     }
-    private static MessageDigest sha() throws Exception {return MessageDigest.getInstance("SHA-256");}
-    private static String hex(byte[] data) {
+    static MessageDigest sha() throws Exception {return MessageDigest.getInstance("SHA-256");}
+    static String hex(byte[] data) {
         StringBuilder s=new StringBuilder(data.length*2);
         for(byte b:data)s.append(Integer.toHexString(256+(b&255)).substring(1));
         return s.toString();

@@ -61,7 +61,8 @@ You don't need a trainer for this. You need Python 3.11 or newer, JDK 17 and the
 
 ## Put it on a trainer
 
-Only if you are used to working with `adb` and root, and only after reading [SAFETY.md](SAFETY.md). The app starts **read-only**. Each step
+Only if you are used to working with `adb` and root, and only after reading [SAFETY.md](SAFETY.md). You don't have to build anything: a tool on your
+computer fetches the newest release and puts it on the trainer with Python and `adb`. The app starts **read-only**. Each step
 towards real weight has to be proven before the next one opens. The steps are in [docs/TRAINER.md](docs/TRAINER.md).
 
 **Only for the first Tonal ("Tonal 1"), not for Tonal 2.** It expects Android 6, the `mt8163` board and the motor service `com.riptlabs.mcb.service`
@@ -69,9 +70,9 @@ that is already on them. The app never replaces that service and never writes fi
 
 ## Your data
 
-Everything lives in the `--data` folder on your computer and in the app's own storage on the trainer. Nothing is sent anywhere, with one
-exception you turn on yourself: looking up lyrics sends the song's name to [lrclib.net](https://lrclib.net). The data folder holds
-private health data. Keep it out of any repository and back it up.
+Everything lives in the `--data` folder on your computer and in the app's own storage on the trainer. Nothing is sent anywhere, with two
+exceptions you turn on yourself: looking up lyrics sends the song's name to [lrclib.net](https://lrclib.net), and looking for a new version is an
+ordinary download from GitHub. The data folder holds private health data. Keep it out of any repository and back it up.
 
 **The trainer's port has no password.** Never put it on the internet. [docs/HOUSEHOLD.md](docs/HOUSEHOLD.md) shows private ways to connect.
 
@@ -85,6 +86,7 @@ Don't send anything taken from the maker's app, website or videos.
 
     cd server      && python3 -m unittest discover -s tests && python3 -m unittest discover -s companion/tests
     cd trainer-app && ./gradlew :app:testDebugUnitTest :simulator:testDebugUnitTest
+    python3 trainer-app/tools/test_commission.py # the tool that puts the app on a trainer, against a made-up one
     python3 trainer-app/tools/try_it.py          # the whole app on an emulator, about ten minutes
     cd watch-app/LiftCore && swift test          # what the watch says and understands; a Mac with Xcode
 

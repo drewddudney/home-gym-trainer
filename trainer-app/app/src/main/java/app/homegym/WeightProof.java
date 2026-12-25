@@ -101,9 +101,9 @@ public final class WeightProof extends Service implements MotorBinder.Events {
     private void done(long now) {
         MotorEndpoint here=MotorEndpoint.here(this);
         long[] app=wire(GuardWire.MAIN),guard=wire(GuardWire.GUARD);
-        String line=String.format(Locale.US,"ask=%s up=%d level=%s cap=%d link=%d readings=%d racked=%d ms=%d gap=%d docked=%d base=%.1f app=%s guard=%s verdict=%s",
+        String line=String.format(Locale.US,"ask=%s up=%d level=%s cap=%d link=%d readings=%d racked=%d ms=%d gap=%d docked=%d base=%.1f app=%s guard=%s %s permit=%s verdict=%s",
                 asked,now,here.level(),here.cap(this),look.link,look.all,look.racked,look.last-look.first,look.gap,look.docked?1:0,look.base,
-                app(appThen,app,now),guard(app,guard,now),look.verdict(now));
+                app(appThen,app,now),guard(app,guard,now),installed(this),Permit.here().word,look.verdict(now));
         look=null;
         Log.i("HomeGymProof",line);
         File to=new File(getFilesDir(),FILE),fresh=new File(getFilesDir(),FILE+".new");
@@ -111,6 +111,16 @@ public final class WeightProof extends Service implements MotorBinder.Events {
         catch(IOException full){Log.e("HomeGymProof","not written",full);fresh.delete();stopSelf();return;}
         if(!fresh.renameTo(to))Log.e("HomeGymProof","not renamed");
         stopSelf();
+    }
+    /** What Android has here: the version, and the SHA-256 of the certificate it is signed with, "none" when it cannot be named. The tools
+     *  compare both with what they know. */
+    @SuppressWarnings("deprecation") @android.annotation.SuppressLint("PackageManagerGetSignatures")   // the newer way is not in Android 6
+    private static String installed(Context c) {
+        try {
+            android.content.pm.PackageInfo me=c.getPackageManager().getPackageInfo(c.getPackageName(),android.content.pm.PackageManager.GET_SIGNATURES);
+            android.content.pm.Signature[] all=me.signatures;
+            return "code="+me.versionCode+" key="+(all==null || all.length!=1?"none":MotorEndpoint.hex(MotorEndpoint.sha().digest(all[0].toByteArray())));
+        } catch(Exception unknown){return "code=0 key=none";}
     }
     /** What one side wrote last. Reads only, and makes no file of its own. */
     private long[] wire(int side) {

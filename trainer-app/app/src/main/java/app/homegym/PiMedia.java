@@ -48,7 +48,7 @@ final class PiMedia {
     }
 
     private static synchronized MediaCache cache(Context app) {
-        if(files==null)files=new MediaCache(new File(app.getCacheDir(),"household-media-"+BuildConfig.SERVER_PORT+"-v1"),PiClient::download);
+        if(files==null)files=new MediaCache(new File(app.getCacheDir(),"household-media-"+Permit.here().server+"-v1"),PiClient::download);
         return files;
     }
 

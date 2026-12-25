@@ -6,7 +6,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.io.RandomAccessFile;
-import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class GuardWireTest {
@@ -53,14 +52,9 @@ public class GuardWireTest {
         stop.set(true);writer.join();
         assertTrue("read "+got,got>1000);
     }
-    /** Weight is switched on in a build only on purpose. */
-    @Test public void ordinaryBuildOnlyWatches() throws Exception {
-        String build=new String(Files.readAllBytes(new File("build.gradle").toPath()),"UTF-8");
-        assertTrue(build.contains("def local = [stage: 'watch', unit: '', motor: '', enrollment: ''"));
-        assertTrue(build.contains("debug { buildConfigField 'String', 'MOTOR_LEVEL', '\"watch\"' }"));
-        assertEquals("watch",BuildConfig.MOTOR_LEVEL);
+    /** Weight is opened only on purpose. */
+    @Test public void anUnknownStageOnlyWatches() {
         for(String other:new String[]{"watch","","FULL","full ","test"})assertEquals(Arming.Level.WATCH,MotorEndpoint.TRAINER.level(other));
         for(String level:new String[]{"watch","neutral","trial","full"})assertEquals(Arming.Level.WATCH,MotorEndpoint.NONE.level(level));
-        assertEquals("without the settings of a trainer no device is one",MotorEndpoint.NONE,MotorEndpoint.pick("mt8163",23,"0123456789"));
     }
 }

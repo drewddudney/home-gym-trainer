@@ -26,6 +26,7 @@ final class Welcome extends FrameLayout {
     private static final int ROW=930;                      // where the people are
     private String people="";                      // whom the page shows, "" = not a household
     private TextView retry;
+    private final TextView notice;
 
     private Welcome(MainActivity a,Runnable first,Runnable second,Runnable manage,Runnable sleep) {
         super(a);
@@ -82,6 +83,7 @@ final class Welcome extends FrameLayout {
             small(a,Mark.PERSON,"Edit Profiles",460,low,manage);
             button(a,this,"Use My Server",320,low+230,440,80,RAISED,a::connect);
         }
+        notice=notice(a,this,home?low+200:low+340);
         Look.round(a,this,Mark.MOON,944,1788,96,"Dim screen",sleep);
     }
 
@@ -116,9 +118,25 @@ final class Welcome extends FrameLayout {
         return b.toString();
     }
     void state(MainActivity a) {
+        notice(a,notice);
         if(retry==null)return;
         retry.setText(a.connectionLabel());
         retry.setVisibility(a.people.offline?VISIBLE:GONE);
+    }
+
+    /** Why there is no weight yet, or no more than 5 lb again, and what comes next. Also for the page a new trainer begins with, the one without a server. */
+    static TextView notice(MainActivity a,FrameLayout page,int y) {
+        TextView t=lines(page,"",130,y,820,5,25,medium(a),WARN);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        notice(a,t);
+        return t;
+    }
+    private static void notice(MainActivity a,TextView t) {
+        if(t==null)return;                                  // state() is first called before the page has it
+        String s=Commissioning.notice(a);
+        if(s.isEmpty() && a.household() && !(s=WeightLimit.again(a)).isEmpty())s+=" Hold Home Gym below to choose it.";
+        t.setText(s);
+        t.setVisibility(s.isEmpty()?GONE:VISIBLE);
     }
 
     /** A soft light in the colour of each person behind them. Drawn once: nothing on this page moves on its own. */

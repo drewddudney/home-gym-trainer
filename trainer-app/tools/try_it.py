@@ -36,7 +36,7 @@ REPO = Path(__file__).resolve().parents[2]
 APP, SIMULATOR = 'app.homegym', 'local.locallift.pc.mcb.simulator'
 APKS = {APP: REPO / 'trainer-app/app/build/outputs/apk/debug/app-debug.apk',
         SIMULATOR: REPO / 'simulator/build/outputs/apk/debug/simulator-debug.apk'}
-SETTINGS = REPO / 'trainer-app/trainer.json'
+PORT = 8744                                               # where the app looks for its server while nothing else is set up
 PEOPLE = 'Alex', 'Sam'
 REST = '00000000-0000-0000-0000-000000000005'            # the row of a break in a workout
 TABLET = 'test-tablet'                                    # what the app calls itself on an emulator
@@ -543,15 +543,14 @@ def main():
         log, simulator = Log(), Simulator(fresh=False)
         pull(a.pull)
         return 0
-    port = json.loads(SETTINGS.read_text()).get('serverPort', 8744) if SETTINGS.is_file() else 8744
     folder = Path(tempfile.mkdtemp(prefix='homegym-try-'))
-    server, failed = Server(folder, port), 0
+    server, failed = Server(folder, PORT), 0
     try:
         for package in APKS:
             tablet.install(package)
         tablet.sh('pm clear ' + APP)                        # an emulator's own data from the last try
         tablet.sh('svc power stayon true')
-        tablet.adb('reverse', 'tcp:%d' % port, 'tcp:%d' % port)
+        tablet.adb('reverse', 'tcp:%d' % PORT, 'tcp:%d' % PORT)
         log, simulator = Log(), Simulator()
         for name in a.steps or STEPS:
             began = time.time()
@@ -569,7 +568,7 @@ def main():
         print('all good' if not failed else '%d wrong' % failed)
     finally:
         if a.keep:
-            print('Still running: server %d on port %d, its folder %s' % (server.process.pid, port, folder))
+            print('Still running: server %d on port %d, its folder %s' % (server.process.pid, PORT, folder))
         else:
             tablet.sh('am force-stop ' + APP)
             tablet.sh('am force-stop ' + SIMULATOR)

@@ -28,7 +28,7 @@ final class LiftSession implements LiftControl.Listener {
     private static final int NOTICE_MS=4000,GIVE_UP_MS=1000,ASK_AGAIN_MS=500,TAPPED_MS=1500,WRITE_MS=1000,CLOCK_MS=5000,    // a kill loses less than 5 s of a rest
             OFF_AGAIN_MS=200,SILENT_MS=10000,NOTE_MS=500;
     private static final long ABANDONED_MS=12*3600000L;
-    static final String NOT_HERE="Weight is not switched on in this version",WEIGHT_OFF_FIRST="Turn weight off to change it",
+    static final String NOT_HERE="Weight is not open yet on this trainer",WEIGHT_OFF_FIRST="Turn weight off to change it",
             SWITCH="Turn weight off to switch",WAIT="Connecting to the trainer",TAP_THERE="Look at the trainer and tap Resume there";
     private static final List<RepResult> NONE=Collections.emptyList();
 
@@ -491,6 +491,7 @@ final class LiftSession implements LiftControl.Listener {
         else {
             LoadSpec s=i.kind==LiftIntent.Kind.STEP_WEIGHT?WeightRule.step(t.spec,t.modes,t.rules.bar,i.value,cap())
                     :WeightRule.at(i.value,t.modes,t.rules.bar,cap());
+            if(cap()<LoadSpec.MAX && (i.kind==LiftIntent.Kind.STEP_WEIGHT?i.value>0 && s.dial()<=t.spec.dial():s.dial()<i.value))say(limit());
             if(t.changedByHand && s.equals(t.spec))return;
             t.spec=s;t.changedByHand=true;t.effort=WeightRule.total(s,LiftWeights.reps(t));
         }
@@ -561,6 +562,7 @@ final class LiftSession implements LiftControl.Listener {
     static boolean same(Modes a,Modes b) {
         return a.ecc==b.ecc && a.chains==b.chains && a.flex==b.flex && a.curve==b.curve && a.spotter==b.spotter;
     }
+    private String limit(){return "Weight limit: "+WeightLimit.name(cap())+" per arm";}
     private int cap(){int c=motor.cap();return c==0?LoadSpec.MAX:c;}
 
     /** The setting of a new turn: what this person just used, or what the server said for it, or 5 lb until it answers. */
@@ -591,7 +593,7 @@ final class LiftSession implements LiftControl.Listener {
         offer(t);
     }
     /** Nobody knows a weight for this movement: the test may find one. */
-    private void offer(LiftTurn t){if(t!=null && t.test==WeightTest.NONE && !FreeLift.is(w) && WeightTest.fits(t) && !lifted(t)){t.test=WeightTest.OFFER;publish();}}
+    private void offer(LiftTurn t){if(t!=null && t.test==WeightTest.NONE && cap()>LoadSpec.MIN && !FreeLift.is(w) && WeightTest.fits(t) && !lifted(t)){t.test=WeightTest.OFFER;publish();}}
     /** Recovery weight for a movement on or off, before its first set. A weight set by hand stays. */
     void light(String movementId,boolean recovery) {
         for(LiftTurn t:turns)if(t.onMachine() && t.movementId.equals(movementId) && t.light!=recovery && t.status==LiftTurn.Status.OPEN && t.parts.isEmpty() && !(t==turn() && on)) {
@@ -1039,7 +1041,8 @@ final class LiftSession implements LiftControl.Listener {
         v.mayChangeWeight=dial!=null && !on && stage!=Stage.LIFTING && stage!=Stage.PAUSED && stage!=Stage.TROUBLE && stage!=Stage.FINISHED;
         v.blocked=!t.onMachine() || v.mayTurnOn || on?"":blind()?NOT_HERE:lift==null || !linked()?WAIT:lift.blocked;
         v.notice=!notice.isEmpty()?notice:stage==Stage.HANDOVER && !runs && lift!=null && !lift.racked?SWITCH
-                :lift!=null && !blind() && (stage==Stage.TROUBLE || lift.phase==LiftState.Phase.LOST || faulty())?LiftPause.plain(lift.problem):LiftPlan.note(t);
+                :lift!=null && !blind() && (stage==Stage.TROUBLE || lift.phase==LiftState.Phase.LOST || faulty())?LiftPause.plain(lift.problem):!LiftPlan.note(t).isEmpty()?LiftPlan.note(t)
+                :stage==Stage.READY && !on && motor.cap()>0 && LiftWeights.cut(t,cap())?limit():"";
         if(dial!=null) {
             int k=dial.rules.bar?2:1;
             v.weight=dial.spec.dial()*k;v.added=(dial.spec.ecc+dial.spec.rom)*k;

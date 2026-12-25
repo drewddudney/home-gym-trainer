@@ -616,6 +616,7 @@ public final class MainActivity extends GymScreen {
                     Look.button(a,stage,"Try Again",340,1010,400,80,0xff0a84ff,a::connect);
                     Look.button(a,stage,"Practice Mode",340,1106,400,80,Look.FILL,a::local);
                     if(OldApp.offered(a))Look.button(a,stage,"Original App",340,1202,400,80,Look.FILL,a::oldApp);
+                    Welcome.notice(a,stage,1350);
                 }
             }
         });
@@ -1193,9 +1194,10 @@ public final class MainActivity extends GymScreen {
     void householdSettings() {
         if(!household() || session!=null)return;
         boolean byHand=prefs.getBoolean(BY_HAND,false);
+        String limit=WeightLimit.again(this);
         java.util.List<String> items=new java.util.ArrayList<>(Arrays.asList("Refresh household",byHand?"Lift with weight again":"Log by hand","Sensor monitor","Practice mode"));
         if(!lift.active() && OldApp.offered(this))items.add("Use original app");
-        if(!lift.active() && WeightLimit.offered(this))items.add(WeightLimit.ROW+WeightLimit.now(this));
+        if(!lift.active() && WeightLimit.offered(this))items.add(WeightLimit.ROW+WeightLimit.now(this)+(limit.isEmpty()?"":" again"));
         actions("Household settings",connectionLabel(),items.toArray(new String[0]),i->{
             if(i==0)connect();
             else if(i==1) {
@@ -1208,7 +1210,10 @@ public final class MainActivity extends GymScreen {
                     new String[]{"Open monitor"},k->openMonitor(this::welcome));
             else if(i==3)local();
             else if(items.get(i).startsWith(WeightLimit.ROW))
-                actions("Weight limit",WeightLimit.TEXT,WeightLimit.CHOICES,k->WeightLimit.set(this,k));
+                actions("Weight limit",(limit.isEmpty()?"":limit+"\n\n")+WeightLimit.TEXT,WeightLimit.CHOICES,k->{
+                    WeightLimit.set(this,k);
+                    if(stage.getChildAt(0) instanceof Welcome)((Welcome)stage.getChildAt(0)).state(this);
+                });
             else oldApp();
         });
     }

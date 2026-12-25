@@ -218,7 +218,7 @@ final class MotorLink implements LiftControl,MotorBinder.Events,GuardClient.List
         binder.open();
         motor.removeCallbacks(tick);motor.post(tick);
     }
-    /** From here on this app moves the weight, unless it is a read-only build or another app is switched on. */
+    /** From here on this app moves the weight, unless it may only read or another app is switched on. */
     private void claim() {
         acts=level!=Arming.Level.WATCH && household.isEmpty();
         if(!acts)return;
@@ -602,7 +602,7 @@ final class MotorLink implements LiftControl,MotorBinder.Events,GuardClient.List
         });
     }
     private String kitBlocked(boolean up,boolean off) {
-        if(level==Arming.Level.WATCH)return "This version only reads the trainer";
+        if(level==Arming.Level.WATCH)return "The app only reads the trainer so far";
         if(!household.isEmpty())return household;
         if(!up || !acts)return "No connection to the trainer";
         Phase p=turn.phase();

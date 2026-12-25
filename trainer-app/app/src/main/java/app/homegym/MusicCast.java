@@ -17,7 +17,7 @@ import java.util.TimeZone;
 /** The trainer's AirPlay service on loopback: what the phone plays, its sound, its cover, and the buttons back to the
  *  phone. Fixed paths only, no redirects. The one-hour pass for it lives in memory. Never call it on the main thread. */
 final class MusicCast {
-    static final String BASE="http://127.0.0.1:"+BuildConfig.MUSIC_PORT;
+    static final String BASE="http://127.0.0.1:"+Permit.here().music;
     private static final String PASS="/v6/api/users/authenticate",STATE="/local/cast/state",CONTROL="/local/cast/control",
             NOW="/local/cast/now",ART="/local/cast/art";
     private static final String SOUND="/local/cast/media\\?v=\\d{1,18}&format=pcm";

@@ -748,6 +748,23 @@ public class LiftSessionTest {
         r.m.cap=1000;r.m.blocked="";r.m.problem="It was on";r.m.tell();r.motor();r.run(5000);assertEquals("not by itself","TROUBLE a:0",r.at());assertEquals("[]",r.motor());
         r.act(LiftIntent.Kind.RESUME);assertEquals("[tapped, load 1 50 after 3]",r.motor());r.run(300);assertTrue(r.v.mayTurnOn);
     }
+    /** After an update the limit may be 5 lb again. The dial that does not go up says why. */
+    @Test public void aWeightCutByTheLimitSaysSo() throws Exception {
+        Rig r=new Rig(1,row("a","press",5,0),row("b","press",5,0));r.m.cap=50;r.start();
+        assertEquals("nobody knows a weight, so nothing was cut","",r.v.notice);
+        r.s.suggested(1,40);r.run(500);
+        assertEquals(50,r.v.weight);assertEquals("Weight limit: 5 lb per arm",r.v.notice);
+        r.lift(2,false);assertEquals("","",r.v.notice);r.off();r.run(200);
+        r.s.act(LiftIntent.screen(LiftIntent.Kind.SET_WEIGHT,300));assertEquals("Weight limit: 5 lb per arm",r.v.notice);
+        r.run(5000);r.act(LiftIntent.Kind.STEP_WEIGHT,1);assertEquals("Weight limit: 5 lb per arm",r.v.notice);assertEquals(50,r.v.weight);
+        r.m.cap=100;r.run(5000);r.act(LiftIntent.Kind.STEP_WEIGHT,5);assertEquals(100,r.v.weight);assertEquals("",r.v.notice);
+        r.act(LiftIntent.Kind.STEP_WEIGHT,1);assertEquals("Weight limit: 10 lb per arm",r.v.notice);
+        assertEquals("a test of the weight leads nowhere at 5 lb",WeightTest.NONE,limited(50));assertEquals(WeightTest.OFFER,limited(100));
+    }
+    private static int limited(int cap) throws Exception {
+        Rig r=new Rig(1,row("a","press",5,0));r.m.cap=cap;r.start();r.s.unknown(1);
+        return r.v.turn.test;
+    }
     @Test public void lostDuringARestShowsItselfWhenTheSetIsDue() throws Exception {
         Rig r=new Rig(1,row("a","press",5,0),row("r",REST,0,30),row("b","press",5,0)).start();r.set(5);r.cues();
         r.m.trouble(LiftState.Phase.LOST,"Reading lost");r.run(1000);

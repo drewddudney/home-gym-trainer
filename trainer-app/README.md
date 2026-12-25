@@ -11,13 +11,17 @@ Android 6, 1080 x 1920, plain Java, no libraries. JDK 17, Android SDK 35 and the
 | `app/` | The app. `MotorLink`, `LoadTurn` and `Arming` turn weight on and off. `GuardService` is a second process that takes it off when the first one dies |
 | `../simulator/` | Plays the trainer's motor service on an emulator |
 | `tools/try_it.py` | Plays the whole app through on an emulator |
-| `tools/commission.py` | The only way to a build that may move weight, one checked stage at a time: [docs/TRAINER.md](../docs/TRAINER.md) |
+| `tools/commission.py` | Puts a release on the trainer and opens the weight, one checked stage at a time: [docs/TRAINER.md](../docs/TRAINER.md). `release.py` beside it fetches and reads the app file |
+| `tools/try_commission.py` | Walks it through on an emulator, with release builds signed with a key it throws away |
 | `tools/device/helper.sh` | Optional, on the trainer: sleep, restart, the maker's app |
 | `tools/figures/` | Looks at the drawings on a computer |
 | `tools/make_test_data.py` | Makes the pretended readings and answers for the unit tests |
 
-Without `trainer.json` a build only reads on a trainer. The debug build never does more than that there, because it can make the app crash and hang on purpose.
-`trainer.json` is made by `commission.py` and stays out of Git.
+What the app may do on a trainer comes from a file there, the permit (`Permit.java`), never from the build. Without one it leaves the motor alone. The debug build
+only reads there, because it can make the app crash and hang on purpose. `trainer.json` is the memory of `commission.py` and stays out of Git.
+
+`MotorCode.REVISION` stands for the code that decides about weight. When that code changes, `MotorCodeTest` fails until the number is raised, and
+with another number everybody's weight limit is 5 lb again after the update.
 
 `app/src/main/assets/muscles.json` and `figures.json` are generated from `starter/` by `python3 starter/assets.py`. Change `starter/build.py`, not them.
 

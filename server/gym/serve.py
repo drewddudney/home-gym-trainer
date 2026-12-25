@@ -17,6 +17,7 @@ from .people import People
 from .plans import Plans
 from .programs import Programs
 from .recordings import Recordings
+from .updates import Updates
 from .web import Server
 
 MORNING = 5                              # hour; the first look after it gets fresh numbers
@@ -40,6 +41,7 @@ class Gym:
         self.history = History(self.recordings)
         self.accounts = Accounts(self.library.store, self.people, self.zone)
         self.daily = DailyLift(self.library, self.recordings, self.zone)
+        self.updates = Updates(self.data)
         self.watches, self.phones, self._start = watches, watches is not None, secrets.token_hex(16)
 
     def directory(self):
@@ -80,10 +82,12 @@ def start(data, watches=None):
         raise
     threading.Thread(target=gym.prepare, name='home-gym-prepare', daemon=True).start()
     threading.Thread(target=server.serve_forever, name='home-gym-trainer', daemon=True).start()
+    gym.updates.start()
     return server
 
 
 def stop(server):
+    server.gym.updates.stop()
     server.shutdown()
     server.cast.close()
     server.server_close()

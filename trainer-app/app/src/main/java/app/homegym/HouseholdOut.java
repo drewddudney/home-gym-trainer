@@ -6,12 +6,12 @@ import android.content.pm.PackageManager;
 /** Rule zero: nothing goes to the motor while another training app is switched on. Two apps would undo each other's weight. */
 final class HouseholdOut {
     static final String MAKER="com.tonal.apps.machineclient2.beta";
-    /** The maker's own app, and whatever trainer.json adds. */
+    /** The maker's own app, and whatever the permit adds. */
     static final String[] OTHERS=others();
     static final String ON="Another training app is switched on",UNKNOWN="Other training apps could not be checked";
     private HouseholdOut(){}
     private static String[] others() {
-        String[] all=java.util.Arrays.copyOf(BuildConfig.OTHER_APPS,BuildConfig.OTHER_APPS.length+1);
+        String[] mine=Permit.here().others,all=java.util.Arrays.copyOf(mine,mine.length+1);
         all[all.length-1]=MAKER;
         return all;
     }
