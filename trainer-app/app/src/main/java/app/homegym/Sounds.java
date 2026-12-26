@@ -31,7 +31,11 @@ final class Sounds {
     private final Handler work;
     private final Context context;
     private final Map<Cue,AudioTrack> ready=new EnumMap<>(Cue.class);     // only on "cues"
+    private final Map<Cue,Integer> length=new EnumMap<>(Cue.class);       // ms, only on "cues"
     private volatile float level=1;
+    /** Told how long a sound plays, on "cues": the music makes room for it. */
+    interface Room {void make(int ms);}
+    private volatile Room room=ms->{};
 
     Sounds(Context c) {
         context=c.getApplicationContext();
@@ -46,6 +50,7 @@ final class Sounds {
     }
     /** 0 to 1, for this person. The alarm ignores it. */
     void level(float value){level=Math.max(0,Math.min(1,value));}
+    void room(Room r){room=r;}
     void close() {
         work.removeCallbacksAndMessages(null);
         work.post(()->{for(AudioTrack t:ready.values())t.release();ready.clear();});
@@ -65,7 +70,7 @@ final class Sounds {
             Log.w(TAG,"NO_TONE "+cue);
             return null;
         }
-        ready.put(cue,t);
+        ready.put(cue,t);length.put(cue,(int)(pcm.length*1000L/RATE));
         return t;
     }
     static String name(Cue cue){return cue.name().toLowerCase(Locale.US)+".wav";}
@@ -110,6 +115,7 @@ final class Sounds {
             t.setVolume(gain);
             if(cue==Cue.ALARM)raise();
             t.play();
+            if(cue!=Cue.WEIGHT_SET)room.make(length.get(cue));          // the dial: a row of clicks would make the music pump
             Log.i(TAG,"CUE "+cue+" lateMs="+late);
         } catch(RuntimeException broken) {
             AudioTrack t=ready.remove(cue);

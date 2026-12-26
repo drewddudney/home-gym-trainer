@@ -5,8 +5,6 @@ import android.content.SharedPreferences;
 import android.graphics.*;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.text.Layout;
-import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.View;
@@ -14,16 +12,13 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import app.homegym.LightScene.Mode;
 
-/** The song and its words over the workout, and under every other word the colours that follow the sound (glow).
+/** The song over the workout, and under every other word the colours that follow the sound (glow).
  *  On from the start of a workout to its end while the phone plays. Read only: nothing here can be touched. */
 @android.annotation.SuppressLint("ViewConstructor")
 final class MusicLights extends View {
     private static final String KEY="workoutLights",WORDS="workoutLyrics",SHUFFLE="workoutLightShuffle";
-    private final TextPaint words=new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private StaticLayout lyric;
-    private String sung="";
-    private long since;
-    private boolean showWords;
+    /** The words of the song, for the page to put in their place. */
+    final Verse verse;
     private final MusicControls music;
     private final SharedPreferences prefs;
     private final boolean motion;
@@ -39,7 +34,6 @@ final class MusicLights extends View {
     private int palette=-1,token,reps,people;
     private float textX;
     private boolean rest,free;
-    private int lyricX=78,lyricY=1154,lyricWide=924;
     /** Large soft surfaces, drawn at half size: the whole screen many times over is too much for the trainer's graphics. */
     final View glow;
     private final class Glow extends View {
@@ -71,9 +65,9 @@ final class MusicLights extends View {
         music=MusicControls.get(a);
         prefs=preferences(a);
         motion=Settings.Global.getFloat(a.getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1)>0;
+        verse=new Verse(a,motion);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setVisibility(INVISIBLE);
-        words.setColor(Color.WHITE);words.setTypeface(Look.heavy(a));words.setShadowLayer(12,0,3,0xff000000);
         title.setColor(Color.WHITE);title.setTypeface(Look.title(a));title.setTextSize(31);
         artist.setColor(Look.SECOND);artist.setTypeface(Look.medium(a));artist.setTextSize(22);
     }
@@ -85,8 +79,7 @@ final class MusicLights extends View {
         return v.stage!=LiftView.Stage.TROUBLE && v.stage!=LiftView.Stage.PAUSED && v.stage!=LiftView.Stage.FINISHED;
     }
 
-    /** room: nothing else stands where the words of the song go. beside: the small video stands there, at the left.
-     *  video: the big one is behind the lights. */
+    /** room: nothing else stands where the words of the song go. beside: the small video stands at their left. video: the big one is behind the lights. */
     void follow(LiftView v,boolean room,boolean beside,boolean video) {
         boolean random=motion && prefs.getBoolean(SHUFFLE,false);
         Mode choice=motion?selected(prefs):Mode.OFF;
@@ -106,30 +99,20 @@ final class MusicLights extends View {
         if(tap!=null)tap.score=music.cues();
         music.look();     // uses the same throttled, asynchronous artwork request as the music drawer
         boolean page=v.stage==LiftView.Stage.REST || v.stage==LiftView.Stage.GAP || v.stage==LiftView.Stage.HANDOVER;
-        showWords=lyrics && room && !(page && v.tips!=null && !v.tips.isEmpty());
-        if(page)place(78,905,924);                                        // between the last set and the next one
-        else if(v.stage==LiftView.Stage.READY)place(190,985,700);         // between the arm guides, over the big line
-        else if(beside)place(290,1154,712);
-        else place(78,1154,924);
         display(choice,song,tap,v);
         scene.open=!video;
         scene.numbers=page || people>1 && v.stage==LiftView.Stage.LIFTING;
-        layoutLyric(System.nanoTime()/1000000,SystemClock.uptimeMillis());
-    }
-    private void place(int x,int y,int wide) {
-        if(x==lyricX && y==lyricY && wide==lyricWide)return;
-        lyricX=x;lyricY=y;lyricWide=wide;
-        sung="";lyric=null;invalidate();
+        verse.sing(lyrics && room?music.cues().line(song,System.nanoTime()/1000000,Verse.LEAD):null,beside);
     }
 
     void stop() {
         if(source!=null)source.meter(false);
         source=null;meter=null;track=MusicNow.NOTHING;
-        scene=null;mode=Mode.OFF;sung="";lyric=null;
+        scene=null;mode=Mode.OFF;verse.sing(null,false);
         if(getVisibility()!=INVISIBLE)setVisibility(INVISIBLE);
         if(glow.getVisibility()!=INVISIBLE)glow.setVisibility(INVISIBLE);
     }
-    @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){stop();verse.clear();super.onDetachedFromWindow();}
 
     void display(Mode choice,MusicNow song,MusicEnergy tap,LiftView view) {
         int partners=LiftHud.here(view);
@@ -148,6 +131,7 @@ final class MusicLights extends View {
         if(tinted==null || art!=song.cover) {
             art=song.cover;
             scene.tint(tinted=LightColors.of(art,color));
+            verse.tint(tinted[0],art!=null);
         }
         mode=choice;meter=tap;token=view.token;reps=view.reps;
         rest=view.stage==LiftView.Stage.REST || view.stage==LiftView.Stage.GAP || view.stage==LiftView.Stage.HANDOVER;
@@ -161,22 +145,6 @@ final class MusicLights extends View {
     private Bitmap art;
     private int[] tinted;
 
-    private void layoutLyric(long now,long uptime) {
-        String current=showWords?music.cues().lyric(music.now(),now):"";
-        if(current.equals(sung))return;
-        sung=current;since=uptime;lyric=null;
-        if(!current.isEmpty()) {
-            for(int size=58;size>=34;size-=4) {
-                words.setTextSize(size);
-                lyric=StaticLayout.Builder.obtain(current,0,current.length(),words,lyricWide)
-                        .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false)
-                        .setEllipsize(TextUtils.TruncateAt.END).setMaxLines(2).build();
-                if(lyric.getEllipsisCount(lyric.getLineCount()-1)==0)break;
-            }
-        }
-        invalidate();
-    }
-
     private void header() {
         float left=free?245:people>1?people*144+24:48,right=free?742:956;
         float room=Math.min(690,right-left-100);
@@ -189,15 +157,9 @@ final class MusicLights extends View {
         corners.rewind();corners.addRoundRect(cover,14,14,Path.Direction.CW);
     }
 
-    /** Only when the song, a line of it or the place changes. */
+    /** Only when the song changes. */
     @Override protected void onDraw(Canvas c) {
         if(scene==null)return;
-        if(lyric!=null) {
-            float f=motion?Math.min(1,(SystemClock.uptimeMillis()-since)/220f):1;
-            c.save();c.translate(lyricX,lyricY-lyric.getHeight()*.5f+13*(1-f));
-            words.setAlpha((int)(255*f));lyric.draw(c);c.restore();
-            if(f<1)postInvalidateOnAnimation();
-        }
         if(silent)return;
         ink.setShader(shade);c.drawRect(0,81,1080,261,ink);ink.setShader(null);
         if(track.cover!=null && !track.cover.isRecycled()) {

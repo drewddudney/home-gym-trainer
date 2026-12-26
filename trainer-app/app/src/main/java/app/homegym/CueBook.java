@@ -159,7 +159,7 @@ final class CueBook {
         tastes.put(uid,t=new Taste(o));
         return t;
     }
-    /** Over the music, which goes on: nobody is asked to be quiet. Returns at once. Without a recording nothing is said. */
+    /** Over the music, which goes on quieter. Returns at once. Without a recording nothing is said. */
     static void say(Context c,CueRules.Rule rule,String uid) {
         float volume=percent(c,uid)/100f;
         String id=taste(uid).male?rule.male:rule.female;
@@ -171,9 +171,10 @@ final class CueBook {
             thread.start();
             speaker=new Handler(thread.getLooper());
         }
-        speaker.post(()->play(new File(folder,id+".mp3"),volume,now));
+        MusicControls music=MusicControls.get(c);
+        speaker.post(()->play(new File(folder,id+".mp3"),volume,now,music));
     }
-    private static void play(File clip,float volume,long asked) {
+    private static void play(File clip,float volume,long asked,MusicControls music) {
         quiet();
         long late=SystemClock.elapsedRealtime()-asked;
         if(late>LATE_MS || !clip.exists()){Log.i(TAG,"NO_VOICE lateMs="+late);return;}
@@ -190,6 +191,7 @@ final class CueBook {
             });
             p.prepare();
             p.start();
+            music.dip(p.getDuration());
             Log.i(TAG,"VOICE ms="+p.getDuration()+" lateMs="+(SystemClock.elapsedRealtime()-asked));
         } catch(IOException | RuntimeException broken) {
             Log.w(TAG,"VOICE_FAILED "+broken.getClass().getSimpleName());

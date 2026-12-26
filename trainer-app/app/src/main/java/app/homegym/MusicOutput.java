@@ -16,6 +16,8 @@ final class MusicOutput {
     private static final String TYPE="audio/x-tonal-pcm";
     static final int TRACK_MS=400;                               // our own thread may be held up this long
     static final int CUSHION_MS=500;
+    static final float DIP=.3f;                                  // what is left of the music under a workout sound
+    static final int RISE_MS=350;
     private static final int MOST_MS=700,SILENCE_MS=75000;   // a paused phone is silent for up to 60 s
 
     /** The speaker. Only the sound thread and play/pause/level/close use it, always under the lock. */
@@ -41,6 +43,8 @@ final class MusicOutput {
     private final Object lock=new Object();
     private Sink sink;
     private volatile float level;
+    private float share=1;                                   // under the lock
+    private long dipUntil=Long.MIN_VALUE;
     private volatile MusicEnergy meter;
     private volatile boolean meterFailed;
     private volatile boolean live;
@@ -66,7 +70,22 @@ final class MusicOutput {
         if(current==null)meter=current=new MusicEnergy();
         return current;
     }
-    void level(float value){synchronized(lock){level=value;if(sink!=null)sink.level(value);}}
+    void level(float value){synchronized(lock){level=value;if(sink!=null)sink.level(value*share);}}
+    /** A workout sound plays this long: the music makes room for it and comes back by itself. */
+    void dip(int ms) {
+        long now=System.nanoTime()/1000000;
+        synchronized(lock){dipUntil=Math.max(dipUntil,now+ms);rise(now);}
+    }
+    /** Under the lock, with every piece of sound (about 46 ms). */
+    private void rise(long now) {
+        float next=share(now,dipUntil);
+        if(next==share)return;
+        share=next;
+        if(sink!=null)sink.level(level*share);
+    }
+    static float share(long now,long until) {
+        return until==Long.MIN_VALUE || now>=until+RISE_MS?1:now<until?DIP:DIP+(1-DIP)*(now-until)/RISE_MS;
+    }
     /** Silent at once. The network part ends by itself. */
     void close() {
         closed=true;
@@ -96,7 +115,8 @@ final class MusicOutput {
                 synchronized(lock) {
                     if(closed)break;
                     sink=made;
-                    made.level(level);
+                    share=share(System.nanoTime()/1000000,dipUntil);
+                    made.level(level*share);
                     if(live)made.play();
                 }
                 pump(c.getInputStream(),made);
@@ -131,6 +151,7 @@ final class MusicOutput {
             MusicEnergy current;
             synchronized(lock) {
                 if(closed)return;
+                rise(System.nanoTime()/1000000);
                 if(!live) {                                // paused: keep only the newest, so it resumes live
                     count=drop(held,count,count-bytes(CUSHION_MS));
                     filling=true;heard=false;

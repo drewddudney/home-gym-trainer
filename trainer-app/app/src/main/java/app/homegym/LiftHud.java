@@ -394,6 +394,7 @@ final class LiftHud extends FrameLayout {
         lights=new MusicLights(a,this);                // its colours lie here, under every word and number
         rest=new LiftRest(a,this);
         GymScreen.place(this,lights,0,0,1080,1920);
+        GymScreen.place(this,lights.verse,Verse.X,Verse.Y,Verse.WIDE,Verse.TALL);
         guide=new ArmGuide(a,this);
         live=new Live();
         top=new Top();
@@ -673,8 +674,7 @@ final class LiftHud extends FrameLayout {
         rest.show(page?v:null,f,accent,now);
         dark.take(v.stage==LiftView.Stage.REST);
         size.show(v,f,page,partner);
-        lights.follow(v,!modesOpen && nudgeUntil<=now && v.tip.isEmpty() && f.side.isEmpty() && middle.getAlpha()>0
-                && (f.message.isEmpty() || page || v.stage==LiftView.Stage.READY),size.small && partner,!size.small && !page);
+        lights.follow(v,!modesOpen && v.tip.isEmpty() && middle.getAlpha()>0,size.small && partner,!size.small && !page);
         deck.key(page?1:0);
         guide.show(v.stage==LiftView.Stage.READY && !f.floor?owner.movement(v.turn.movementId):null,v,accent,owner.height(Math.max(0,v.lifter)));
         ghost.take(v,f,accent,!modesOpen);

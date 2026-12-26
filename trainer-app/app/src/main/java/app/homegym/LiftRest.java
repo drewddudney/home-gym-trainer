@@ -168,8 +168,8 @@ final class LiftRest extends FrameLayout {
             key(LiftHud.mix(LiftHud.mix(1,caption),name));
         }
         @Override void paint(Canvas c) {
-            cap(c,caption,540,1062,28,LiftHud.SOFT,900);
-            text(c,name,540,1146,72,LiftHud.WHITE,Look.heavy(a),960);
+            cap(c,caption,540,1038,28,LiftHud.SOFT,900);
+            text(c,name,540,1122,72,LiftHud.WHITE,Look.heavy(a),960);     // the words of a song have the strip below
         }
     }
 }

@@ -84,6 +84,7 @@ final class Drawer {
         music=MusicControls.get(a);
         volume=new VolumeSync(a);
         volume.listen(this::levels);
+        sounds.room(music::dip);
         SleepRequest.clear(a);
         PowerRequest.clear(a);
         UpdateRequest.clear(a);

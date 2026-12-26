@@ -246,6 +246,25 @@ public class MusicTest {
         service.set("{mute:true}");
         until("muted",()->last().level==0);
     }
+    @Test public void aWorkoutSoundPushesTheMusicDownAndItComesBack() throws Exception {
+        assertEquals(1,MusicOutput.share(5,Long.MIN_VALUE),0);
+        assertEquals(MusicOutput.DIP,MusicOutput.share(99,100),0);
+        assertEquals((1+MusicOutput.DIP)/2,MusicOutput.share(100+MusicOutput.RISE_MS/2,100),.01);
+        assertEquals(1,MusicOutput.share(100+MusicOutput.RISE_MS,100),0);
+        music.dip(300);                                                      // no music: nothing to push
+        on(()->music.level(.5f));
+        service.song(9);
+        until("sound",()->!ears.isEmpty() && last().level==.5f && last().heard().size()>22050);
+        music.dip(400);
+        until("down",()->last().level==.5f*MusicOutput.DIP);
+        on(()->music.level(1));                                              // the slider moved meanwhile
+        assertEquals(MusicOutput.DIP,last().level,.001);
+        long at=System.nanoTime();
+        until("back",()->last().level==1);
+        long ms=(System.nanoTime()-at)/1000000;
+        assertTrue("back after "+ms,ms>300 && ms<1500);
+        assertEquals(0,music.output().gaps);
+    }
     @Test public void buttonsDoNotWaitForStalledArtwork() throws Exception {
         service.song(1);
         until("song",()->now().playing);

@@ -5,6 +5,7 @@
 | Inter and Inter Display | `trainer-app/app/src/main/assets/` | SIL Open Font License 1.1, `OFL-Inter.txt` |
 | Hanken Grotesk | same folder | SIL Open Font License 1.1, `OFL-HankenGrotesk.txt` |
 | League Gothic | same folder | SIL Open Font License 1.1, `OFL-LeagueGothic.txt` |
+| Instrument Serif | same folder | SIL Open Font License 1.1, `OFL-InstrumentSerif.txt` |
 | Gradle wrapper | `trainer-app/gradle/wrapper/`, `gradlew` | Apache License 2.0 |
 
 Used for building or testing, not included: Android Gradle plugin and SDK, JUnit 4 (EPL 1.0), Hamcrest (BSD), JSON-java (public domain).

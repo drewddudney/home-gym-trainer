@@ -27,12 +27,14 @@ final class Look {
 
     // ---------------------------------------------------------------- letters
 
-    private static Typeface regular,medium,semi,title,heavy;
+    private static Typeface regular,medium,semi,title,heavy,verse;
     static Typeface regular(Context c){return regular!=null?regular:(regular=face(c,"Inter-Regular"));}
     static Typeface medium(Context c){return medium!=null?medium:(medium=face(c,"Inter-Medium"));}
     static Typeface semi(Context c){return semi!=null?semi:(semi=face(c,"Inter-SemiBold"));}
     static Typeface title(Context c){return title!=null?title:(title=face(c,"InterDisplay-SemiBold"));}
     static Typeface heavy(Context c){return heavy!=null?heavy:(heavy=face(c,"InterDisplay-Bold"));}
+    /** Only for the words of a song. */
+    static Typeface verse(Context c){return verse!=null?verse:(verse=face(c,"InstrumentSerif-Italic"));}
     private static Typeface face(Context c,String name){return Typeface.createFromAsset(c.getAssets(),name+".ttf");}
 
     static TextView words(FrameLayout p,String s,int x,int y,int w,int h,int px,Typeface face,int ink) {

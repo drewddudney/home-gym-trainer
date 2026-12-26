@@ -31,7 +31,14 @@ public class SoundsTest {
             assertNotNull(f.getName(),t);
             int peak=0;
             for(short v:t)peak=Math.max(peak,Math.abs(v));
-            assertTrue(f.getName()+" "+peak,peak>3000 && peak<32767);
+            assertTrue(f.getName()+" "+peak,peak>18000 && peak<32767);
+            double most=0;                                    // the loudest 50 ms: over music a quiet sound is no sound
+            for(int from=0;from+2205<=t.length;from+=441) {
+                double sum=0;
+                for(int i=from;i<from+2205;i++)sum+=(double)t[i]*t[i];
+                most=Math.max(most,Math.sqrt(sum/2205)/32768);
+            }
+            assertTrue(f.getName()+" is quiet: "+most,most>.25);
             assertTrue(f.getName()+" clicks",Math.abs(t[0])<400 && Math.abs(t[t.length-1])<200);
             assertTrue(f.getName()+" is long",t.length<Sounds.RATE*1.8);
         }

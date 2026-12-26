@@ -77,15 +77,38 @@ final class MusicCues {
         a=plain(a);b=plain(b);
         return !a.isEmpty() && !b.isEmpty() && (a.startsWith(b) || b.startsWith(a));
     }
+    /** A lone note sign stands for music without words. */
+    private static boolean sung(String line) {
+        for(int i=0;i<line.length();i++)if(Character.isLetterOrDigit(line.charAt(i)))return true;
+        return false;
+    }
     private static String plain(String s){return s.toLowerCase(java.util.Locale.US).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();}
-    String lyric(MusicNow song,long now) {
+    /** What is sung at a moment: how far the song is, and for how long the line stands. */
+    static final class Line {
+        final MusicCues song;
+        final int index;
+        final String text;
+        final long at,length;
+        private final long start;
+        private Line(MusicCues song,int index,long at) {
+            this.song=song;this.index=index;this.at=at;text=song.lines[index];start=song.times[index];
+            length=index+1<song.times.length?Math.min(LONGEST,song.times[index+1]-start):LONGEST;
+        }
+        long gone(){return at-start;}
+        /** The sheet is read anew with every answer of the player. */
+        boolean sameSong(Line b){return b!=null && song.title.equals(b.song.title) && song.artist.equals(b.song.artist);}
+    }
+    private static final int LONGEST=8500;
+    String lyric(MusicNow song,long now){Line line=line(song,now,0);return line==null?"":line.text;}
+    /** lead: so much earlier. Null between the lines, before the first and after the last. */
+    Line line(MusicNow song,long now,int lead) {
         if(times==null || !song.playing || song.lengthMs<=0 || title.isEmpty()
                 || !same(title,song.title)
-                || !artist.isEmpty() && !song.artist.isEmpty() && !same(artist,song.artist))return "";
-        long ms=song.positionMs(now)-delay;
+                || !artist.isEmpty() && !song.artist.isEmpty() && !same(artist,song.artist))return null;
+        long ms=song.positionMs(now)-delay+lead;
         int i=java.util.Arrays.binarySearch(times,ms);
         if(i<0)i=-i-2;
-        return i<0 || ms-times[i]>=8500?"":lines[i];
+        return i<0 || ms-times[i]>=LONGEST || !sung(lines[i])?null:new Line(this,i,ms);
     }
 
     /** Audio writer and UI reader never wait on one another. One slot contains

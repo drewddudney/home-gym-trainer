@@ -103,6 +103,8 @@ final class MusicControls {
         level=Math.max(0,Math.min(1,value));
         if(output!=null)output.level(loudness());
     }
+    /** Any thread: a workout sound plays this long. */
+    void dip(int ms){main.execute(()->{if(output!=null)output.dip(ms);});}
     private float loudness() {
         return level*remoteLevel;
     }
