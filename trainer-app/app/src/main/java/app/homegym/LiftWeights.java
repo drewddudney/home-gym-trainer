@@ -91,8 +91,14 @@ final class LiftWeights {
     }
     /** Fewer repetitions may be heavier, but no leap: a single after thirty would be twice the weight. The server has the same limit. */
     static double more(double ratio){return Math.min(ratio,1.15);}
-    /** Repetitions are missing: nothing after this set gets heavier for it. */
-    private static boolean missed(LiftTurn t){return t.goal>0 && t.rules.counts && !t.parts.isEmpty() && t.reps()<t.goal;}
+    /** Repetitions are missing, or were done with less than the weight at the end: nothing after this set gets heavier for it. */
+    private static boolean missed(LiftTurn t){return t.goal>0 && t.rules.counts && !t.parts.isEmpty() && full(t)<t.goal;}
+    /** Repetitions with at least the weight of the last one. */
+    static int full(LiftTurn t) {
+        int n=0,last=t.parts.get(t.parts.size()-1).spec.base;
+        for(SetResult p:t.parts)if(p.spec==null || p.spec.base>=last)n+=p.reps.size();
+        return n;
+    }
     /** From the percentage of one set to that of another. A light set says little about a heavy one: twice at most,
      *  and nothing at all when it was at the lowest weight there is, where 10 % and 50 % feel the same. */
     private static double share(LiftTurn used,LiftTurn open) {

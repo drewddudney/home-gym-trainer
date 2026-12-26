@@ -18,13 +18,15 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** The short sounds of a workout: files of the app, or tones computed here where there is none. The alarm is always computed.
- *  They follow the trainer's media volume, so volume 0 is silence. */
+/** The short sounds of a workout: files of the app, or tones computed here where there is none.
+ *  They follow the trainer's media volume, so volume 0 is silence. Not for the alarm: weight may still be on. It is always computed, goes the way
+ *  of an alarm clock, which has a volume of its own, and is as loud as the media, but never quieter than LEAST. */
 final class Sounds {
     private static final String TAG="HomeGymSound";
     static final int RATE=44100;
     /** Everything that is played later than this is noise, not a cue. */
     private static final long LATE_MS=400;
+    static final double LEAST=.6;
     private final HandlerThread thread=new HandlerThread("cues",Process.THREAD_PRIORITY_AUDIO);
     private final Handler work;
     private final Context context;
@@ -56,7 +58,7 @@ final class Sounds {
         short[] pcm=cue==Cue.ALARM?null:file(cue);
         Log.i(TAG,"LOADED "+cue+(pcm==null?" tone":" file"));
         if(pcm==null)pcm=tone(cue);
-        t=new AudioTrack(AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
+        t=new AudioTrack(cue==Cue.ALARM?AudioManager.STREAM_ALARM:AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
                 pcm.length*2,AudioTrack.MODE_STATIC);
         if(t.write(pcm,0,pcm.length)!=pcm.length || t.getState()!=AudioTrack.STATE_INITIALIZED) {
             t.release();
@@ -106,6 +108,7 @@ final class Sounds {
             if(t.getPlayState()==AudioTrack.PLAYSTATE_PLAYING)t.stop();
             t.reloadStaticData();
             t.setVolume(gain);
+            if(cue==Cue.ALARM)raise();
             t.play();
             Log.i(TAG,"CUE "+cue+" lateMs="+late);
         } catch(RuntimeException broken) {
@@ -113,6 +116,21 @@ final class Sounds {
             if(t!=null)t.release();
             Log.w(TAG,"CUE_FAILED "+cue+" "+broken.getClass().getSimpleName());
         }
+    }
+
+    private void raise() {
+        try {
+            AudioManager m=(AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
+            int now=m.getStreamVolume(AudioManager.STREAM_ALARM),want=loud(now,m.getStreamMaxVolume(AudioManager.STREAM_ALARM),
+                    m.getStreamVolume(AudioManager.STREAM_MUSIC),m.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            if(want>now)m.setStreamVolume(AudioManager.STREAM_ALARM,want,0);
+            Log.i(TAG,"ALARM_VOLUME was="+now+" is="+m.getStreamVolume(AudioManager.STREAM_ALARM));
+        } catch(RuntimeException refused){Log.w(TAG,"ALARM_VOLUME",refused);}       // then it sounds as it is
+    }
+    /** The step of the alarm's own volume: only ever up. */
+    static int loud(int now,int steps,int media,int mediaSteps) {
+        double share=mediaSteps<=0?0:(double)media/mediaSteps;
+        return Math.max(now,(int)Math.ceil(steps*Math.max(LEAST,share)-1e-9));
     }
 
     /** Hz, start ms, length ms, loudness 0..1 for each note. */

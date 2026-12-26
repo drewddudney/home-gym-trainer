@@ -57,7 +57,7 @@ final class LiftSetPage extends FrameLayout {
         boolean bar=set.has("barWeight");
         int level=Springs.level(set);
         if(level>0)f.add(""+level,"","Level");
-        else if(!group.optBoolean("offMachine"))f.add(LiftSummary.number(set.optLong(bar?"barWeight":"weight")),"lb",bar?"Weight in total":"Weight per arm");
+        else if(!group.optBoolean("offMachine"))f.add(LiftSummary.range(set)!=null?LiftSummary.range(set):LiftSummary.number(set.optLong(bar?"barWeight":"weight")),"lb",bar?"Weight in total":"Weight per arm");
         String reps=LiftSummary.reps(group,set);
         if(!reps.isEmpty())f.add(reps.contains("/")?reps.substring(0,reps.indexOf('/')):reps.replaceAll(" .*",""),reps.contains("/")?"of "+reps.substring(reps.indexOf('/')+1):"","Reps");
         if(set.has("volume"))f.add(LiftSummary.number(set.optLong("volume",0)),"lb","Volume");

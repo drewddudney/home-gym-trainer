@@ -15,7 +15,13 @@ def stamp(when):
 
 
 def measured(row, begin, reps, pounds, seconds=30):
-    """One lifted set as the app reports it. Numbers only, no trainer is involved."""
+    """One lifted set as the app reports it. Numbers only, no trainer is involved. pounds may be a list, one for each repetition."""
+    if isinstance(pounds, list):
+        done = measured(row, begin, reps, pounds[-1], seconds)
+        for rep, base in zip(done['reps'], pounds, strict=True):
+            rep.update(baseWeight=base, avgWeight=base, maxWeight=base, volume=base, concentricWork=base * 10,
+                       maxConcentricPower=5 * base, weightAtMaxConcentricPower=base)
+        return dict(done, avgWeight=sum(pounds) / reps, volume=sum(pounds), concentricWork=10 * sum(pounds))
     begin_at, end_at = stamp(begin), stamp(begin + timedelta(seconds=seconds))
     weight = dict(baseWeight=pounds, avgWeight=pounds, chainsWeight=0, eccentricWeight=0, romWeight=0,
                   maxSpottedWeight=0, isoModeSpeed=0)
@@ -122,7 +128,7 @@ def record(people, workout, catalog, pounds=10, began=None, *, plan=True, stop_a
         for row in rows[:stop_after]:
             move = catalog[row['movementId']]
             count = row.get('prescribedReps', 0) if move['onMachine'] else 0
-            result = measured(row['id'], moment, count, pounds if count else 0)
+            result = measured(row['id'], moment, count, 0 if not count else pounds(count) if callable(pounds) else pounds)
             person.call(f'{route}/{activity}/set-activities/{row["id"]}', result, 'PUT', 204, BASE)
             moment, reps = moment + timedelta(seconds=31), reps + count
             moves.add(row['movementId'])

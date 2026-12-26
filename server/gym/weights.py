@@ -1,9 +1,9 @@
 """The weight a set starts with, from what this person lifted before. The person can always change it on the trainer.
 
 The rule: take the newest sets of the movement, prefer the ones with the same goal. All repetitions done: a little more.
-Missed: a little less, twice in a row twice as much less. Long ago, helped by the spotter or done at the very limit: the
-same again. Another goal changes the weight only so far, and after a miss never upwards. A movement without history gets
-no answer, and the app starts it at its lowest weight.
+Missed: a little less, twice in a row twice as much less. Long ago, helped by the spotter, done at the very limit or begun
+with less than the weight at its end: the same again. Another goal changes the weight only so far, and after a miss never
+upwards. A movement without history gets no answer, and the app starts it at its lowest weight.
 """
 from datetime import timedelta
 import math
@@ -30,6 +30,12 @@ def _plain(row):
     return not any(row.get(flag) for flag in ('calibration', 'progressive', 'practice'))
 
 
+def _full_reps(done):
+    """How many repetitions had at least the weight the set ended with. It can change in a break."""
+    lighter = sum(rep['baseWeight'] < done['baseWeight'] for rep in done.get('reps') or ())
+    return (done.get('repCount') or 0) - lighter
+
+
 def lifts(infos, sets):
     """The sets of one workout the rule can learn from, in short. `infos` = plan, `sets` = {id: what was done}."""
     found = []
@@ -41,9 +47,9 @@ def lifts(infos, sets):
                 and (done.get('duration') or 0) > 0
                 and type(info.get('prescribedReps')) is int and info['prescribedReps'] > 0 and done.get('endTime')):
             found.append({'movement': info['movementId'], 'set': [info.get('setId'), info.get('repetition'), info.get('round')],
-                          'goal': info['prescribedReps'], 'reps': done.get('repCount') or 0, 'percent': _percent(info),
-                          'base': done['baseWeight'], 'end': done['endTime'], 'effort': done.get('strugglingScore'),
-                          'helped': bool(done.get('maxSpottedWeight'))})
+                          'goal': info['prescribedReps'], 'reps': done.get('repCount') or 0, 'full': _full_reps(done),
+                          'percent': _percent(info), 'base': done['baseWeight'], 'end': done['endTime'],
+                          'effort': done.get('strugglingScore'), 'helped': bool(done.get('maxSpottedWeight'))})
     return found
 
 
@@ -53,8 +59,13 @@ def _missed(rows, alternating):
                for row in rows)
 
 
+def _raised(rows):
+    """Not all repetitions were done with the weight at the end of the set."""
+    return any(row['full'] < min(row['reps'], row['goal']) for row in rows)
+
+
 def _most(rows, alternating):
-    return 1 if _missed(rows, alternating) else MOST
+    return 1 if _missed(rows, alternating) or _raised(rows) else MOST
 
 
 def _last(rows):
@@ -100,7 +111,7 @@ def starting(workouts, goal, percent, today, alternating=False):
     weight = _full(source) * percent / 100
     if not same:
         weight *= min(max((1 + min(source['goal'], 20) / 30) / (1 + min(goal, 20) / 30), .85), _most(rows, alternating))
-    elif more:
+    elif more and not _raised([row for row in rows if row['set'] == last['set']]):
         weight += max(UP_POUNDS, UP_SHARE * weight)
     return _half(weight * factor)
 

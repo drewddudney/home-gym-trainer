@@ -148,6 +148,8 @@ An app may not put the trainer to sleep or restart it. The small script `trainer
 and only after the weight is proven off. It also opens Home Gym after a restart, and brings back the maker's app when somebody taps **Original
 App**. How to put it on the trainer is in its first lines. It needs a root solution that runs scripts in `/data/adb/service.d`.
 
+Stand clear of the handles whenever the trainer restarts: the cables may pull in hard.
+
 It also installs a new version of the app when somebody taps **Install** on the page **Update**. How the trainer hears of one is in
 [HOUSEHOLD.md](HOUSEHOLD.md#updating). The helper:
 

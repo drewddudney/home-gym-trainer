@@ -6,7 +6,7 @@ import math
 
 from .checks import REST, Damaged
 
-VERSION = 1                            # raise it when the same recording gives another summary
+VERSION = 2                            # raise it when the same recording gives another summary
 JOULES = 4.4482216152605 * 0.0254      # per pound-inch
 RECORD_MODES = frozenset((10, 11, 12, 13, 15, 16))     # weight modes whose sets count for the records of a movement
 
@@ -29,8 +29,19 @@ def _mean(rows, key):
 
 
 def one_rep_max(done, movement):
-    """What one arm could lift once, judged by this set. None without repetitions or weight."""
-    base, reps = done['baseWeight'], done['repCount']
+    """What one arm could lift once, judged by this set. None without repetitions or weight.
+
+    The weight can change in a break: four repetitions with 30 pounds and six with 45 are ten with 30 or six with 45, but
+    never ten with 45. Each weight counts with the repetitions that had at least as much, and the best one is it."""
+    weights = {rep['baseWeight']: rep for rep in done['reps']}          # the last repetition with each
+    if len(weights) < 2:
+        return _single(done, done['repCount'], movement)
+    return max(filter(None, (_single(rep, sum(other['baseWeight'] >= base for other in done['reps']), movement)
+                             for base, rep in weights.items())), default=None)
+
+
+def _single(done, reps, movement):
+    base = done['baseWeight']
     if not base or not reps:
         return None
     # The extra weight of the modes is there only for a part of the repetitions.
@@ -84,6 +95,12 @@ def _line(pairs, movement, whole):
         'totalWork': half_up(_sum(sides, 'concentricWork') * JOULES),
         'resistanceLevel': half_up(max(side['resistanceLevel'] for side in sides)),
         'triggeredFeedback': [cue for side in sides for cue in side['triggeredFeedback']]}
+    arms = 2 if is_bar(movement) else 1
+    if arms == 2:
+        line['barWeight'] = half_up(2 * _mean(sides, 'baseWeight'))              # the number on the dial
+    if any(rep['baseWeight'] != side['baseWeight'] for side in sides for rep in side['reps']):
+        used = [rep['baseWeight'] * arms for side in sides for rep in side['reps']]
+        line['weightRange'] = [half_up(min(used)), half_up(max(used))]           # changed in a break: from and to
     most = [rep['maxWeight'] for side in sides for rep in side['reps']]
     if most:
         line['avgMaxWeight'] = half_up(sum(most) / len(most))

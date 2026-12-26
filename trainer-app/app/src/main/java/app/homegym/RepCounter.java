@@ -9,11 +9,17 @@ import java.util.List;
  *  reps() goes up at the top of a rep. The first two come together: one pull alone may just be picking up the handles.
  *  take() hands a rep out when it is over, because only then its numbers are final. */
 final class RepCounter {
-    /** PARKED: weight is on, and the handles never left the trainer; no stretch has begun. OVER_STILL: they are out, and nothing moves. */
-    enum Step {NOTHING,BEGAN,OVER_RACKED,OVER_DOCKED,OVER_STILL,PARKED}
+    /** PARKED: weight is on, and the handles never left the trainer; no stretch has begun. OVER_STILL: they are out, and nothing moves.
+     *  OVER_LET_GO: the trainer itself let go of them. */
+    enum Step {NOTHING,BEGAN,OVER_RACKED,OVER_DOCKED,OVER_STILL,OVER_LET_GO,PARKED}
     /** Weight that nobody uses comes off. A plank against the cable stands still on purpose. */
     static final int PARKED_MS=20000,STILL_MS=60000,HOLD_MS=300000;
     static final double STILL_IN=1;
+    /** After 30 s without the smallest movement the board takes the place of the handles as its new zero: most of the pull is gone, it says "docked"
+     *  and still "on", and the pull comes back with the next inches. In the readings both cables are at zero from one to the next, faster than any
+     *  cable runs (136 in/s in all recordings, 2000 here). Recorded on 23 December 2026, at 10 lb. */
+    private static final int ZERO_MS=20000,ZERO_IPS=300;
+    private static final double ZERO_FROM=6,ZERO_AT=1;
     static final double WATTS=0.11298482902761668;
     private static final int LOOKING=0,LOW=1,UP=2,HIGH=3,DOWN=4;      // LOW, HIGH = between two pulls
     private static final int CURVE=32;
@@ -107,6 +113,10 @@ final class RepCounter {
             over=true;
             return Step.OVER_RACKED;
         }
+        if(letGo(s)) {
+            over=true;
+            return Step.OVER_LET_GO;
+        }
         dial=!begun || s.docked?s.total:.9*dial+.1*s.total;
         Point p=accept(s);
         if(!begun && s.docked) {
@@ -137,6 +147,11 @@ final class RepCounter {
             return Step.OVER_STILL;
         }
         return step;
+    }
+    private boolean letGo(MotorSample s) {
+        if(!begun || last==null || last.ms-stillMs<ZERO_MS || s.boardMs<=last.ms || Math.abs(s.left)>=ZERO_AT || Math.abs(s.right)>=ZERO_AT)return false;
+        double far=Math.max(Math.abs(last.left-s.left),Math.abs(last.right-s.right));
+        return far>ZERO_FROM && far*1000/(s.boardMs-last.ms)>ZERO_IPS;
     }
     /** Time and last point of the stretch so far. */
     private void close(Point p,boolean docked) {

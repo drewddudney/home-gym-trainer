@@ -86,7 +86,7 @@ final class Records {
         }
     }
 
-    /** The set as the server will read it: the last rep's setting with all reps. open = reps that are not in a part yet. */
+    /** The set as the server will read it. open = reps that are not in a part yet. */
     static Done done(Workout w,LiftTurn t,List<RepResult> open) {
         List<RepResult> reps=new ArrayList<>();
         for(SetResult p:t.parts)reps.addAll(p.reps);
@@ -98,7 +98,21 @@ final class Records {
             return new Done(t.movementId,w.sessionId+"/"+t.block,t.endedWallMs,0,0,volume);
         }
         for(RepResult r:reps){power=Math.max(power,r.maxPower);volume+=r.volume;}
-        return new Done(t.movementId,w.sessionId+"/"+t.block,t.endedWallMs,reps.isEmpty()?0:single(reps.get(reps.size()-1),reps.size(),t.rules),power,volume);
+        return new Done(t.movementId,w.sessionId+"/"+t.block,t.endedWallMs,single(reps,t.rules),power,volume);
+    }
+    /** The weight can change in a break: four reps at 30 lb and six at 45 are ten at 30 or six at 45, and never ten at 45.
+     *  So each weight counts with the reps that had at least as much, and the best one is it. LiftHistory and the server do the same. */
+    static double single(List<RepResult> reps,RepRules rules) {
+        double best=0;
+        Set<Double> seen=new HashSet<>();
+        for(int i=reps.size()-1;i>=0;i--) {
+            RepResult r=reps.get(i);
+            if(!seen.add(r.base))continue;
+            int n=0;
+            for(RepResult o:reps)if(o.base>=r.base)n++;
+            best=Math.max(best,single(r,n,rules));
+        }
+        return best;
     }
     private static double single(RepResult last,int reps,RepRules rules) {
         double lb=last.base+.25*Math.max(reps-1,0)/reps*last.ecc+.35*Math.max(reps-2,0)/reps*(last.chains+last.flex);
@@ -214,7 +228,7 @@ final class Records {
                 if(who.add(w.uids[t.lifter]))s.fresh="";
                 if(t.rules.counts)s.own.add(done(w,t,Collections.<RepResult>emptyList()));
                 if(!t.warmUp || !s.used.containsKey(t.movementId))
-                    s.used.put(t.movementId,new double[]{t.spring()?t.spec.level:LiftWeights.whole(t,t.reps()),t.reps(),t.endedWallMs});
+                    s.used.put(t.movementId,new double[]{t.spring()?t.spec.level:LiftWeights.whole(t,LiftWeights.full(t)),LiftWeights.full(t),t.endedWallMs});
             }
             for(String uid:who) {
                 List<Done> own=shelf(uid).own;

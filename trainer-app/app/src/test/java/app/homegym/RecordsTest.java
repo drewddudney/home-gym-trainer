@@ -44,6 +44,43 @@ public class RecordsTest {
         assertEquals("the next block has to beat this one","[]",earned(p,set("b",4000,1,1,1100),false,set("a",2000,1,1,600),set("a",3000,1,1,600)));
         assertEquals("[BlockVolume]",earned(p,set("b",4000,1,1,1300),false,set("a",2000,1,1,600),set("a",3000,1,1,600)));
     }
+    private static List<RepResult> reps(double... lb) {
+        List<RepResult> all=new ArrayList<>();
+        for(double x:lb){RepResult r=new RepResult();r.base=x;r.number=all.size()+1;all.add(r);}
+        return all;
+    }
+    private static double lb(double base,int reps){return base/RepCounter.curve(reps);}
+    /** Weight off, another weight, and on with the same set. */
+    @Test public void eachWeightWithItsOwnRepetitions() {
+        RepRules one=new RepRules(true,true,false,true,false,false,10),bar=new RepRules(true,true,false,true,false,true,10);
+        assertEquals(lb(45,10),Records.single(reps(45,45,45,45,45,45,45,45,45,45),one),1e-9);
+        assertEquals("six at 45, not ten",lb(45,6),Records.single(reps(30,30,30,30,45,45,45,45,45,45),one),1e-9);
+        assertEquals("nine at 30 and one at 35",lb(30,10),Records.single(reps(30,30,30,30,30,30,30,30,30,35),one),1e-9);
+        assertEquals("lighter for the rest: the heavy ones were lifted",lb(45,6),Records.single(reps(45,45,45,45,45,45,30,30,30,30),one),1e-9);
+        assertEquals("up and down again",lb(40,5),Records.single(reps(20,40,40,40,40,40,20),one),1e-9);
+        assertEquals(0,Records.single(reps(),one),0);
+        assertEquals(2*Records.single(reps(30,45,45),one),Records.single(reps(30,45,45),bar),1e-9);
+        List<RepResult> modes=reps(30,30,30);
+        modes.get(0).ecc=20;modes.get(2).ecc=10;            // one weight: the last setting with all of them, as always
+        assertEquals((30+.25*2/3*10)/RepCounter.curve(3),Records.single(modes,one),1e-9);
+    }
+    @Test public void aHeavierRestOfASetIsNoStrengthRecord() throws Exception {
+        for(boolean change:new boolean[]{false,true}) {
+            LiftSessionTest.Rig r=new LiftSessionTest.Rig(1,LiftPlanTest.row("a","press",10,0),LiftPlanTest.row("b","press",10,0));
+            Records.forget();Records.learned("u0","s",stats(9,55,99999));
+            r.start();
+            r.act(LiftIntent.Kind.STEP_WEIGHT,change?25:40);r.run(300);
+            r.m.weightOn();for(int i=0;i<4;i++){r.run(2000);r.m.rep();}
+            r.off();
+            if(change){assertEquals("SHORT",r.v.stage.toString());r.act(LiftIntent.Kind.STEP_WEIGHT,15);r.run(300);}
+            r.m.weightOn();for(int i=0;i<6;i++){r.run(2000);r.m.rep();}
+            r.off();r.run(200);
+            LiftTurn t=r.v.turns.get(0);
+            assertEquals(LiftTurn.Status.DONE,t.status);assertEquals(10,t.reps());assertEquals(450,t.spec.base);
+            assertEquals("a single of 53, or of 60 with all ten",change?"[]":"[Strength]",t.records.toString());
+            assertEquals("the next set starts where this person left the dial",450,r.v.turns.get(1).spec.base);
+        }
+    }
     @Test public void times() {
         assertEquals(1700000000123L,Records.time("2023-11-14T22:13:20.123Z"));assertEquals(1700000000000L,Records.time("2023-11-14T22:13:20+00:00"));
         assertEquals(1700000000000L,Records.time("2023-11-14T16:13:20.000-06:00"));assertEquals(0,Records.time(""));assertEquals(0,Records.time("soon after lunch, or so"));

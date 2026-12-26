@@ -76,6 +76,24 @@ public class LiftHistoryTest {
         assertEquals(2*30/(Math.exp(-7*.048609)*.7+.3),b.getInt("oneRepMax"),.5);
     }
 
+    /** Four reps with 30 lb and six with 45: neither ten with 45 nor a best single of ten with 45. */
+    @Test public void aWeightChangedWithinTheSet() throws Exception {
+        Workout w=LiftPayloadTest.workout(1);
+        for(boolean bar:new boolean[]{false,true})for(boolean up:new boolean[]{true,false}) {
+            SetResult part=LiftPayloadTest.part(1,10,BEGAN+20000,new Random(1));
+            for(int i=0;i<10;i++)part.reps.get(i).base=(up?i<4:i>5)?30:45;
+            JSONObject o=summary(w,Collections.singletonList(row(w,0,-1,bar,"Press",part)),null).getJSONArray("movementSets").getJSONObject(0).getJSONArray("sets").getJSONObject(0);
+            int arms=bar?2:1;
+            assertEquals(arms*45/RepCounter.curve(6),o.getInt("oneRepMax"),.5);
+            assertEquals("the last weight",up?45:30,o.getInt("weight"));
+            assertEquals(bar?"60–90 lbs":"30–45 lbs",LiftSummary.cell(new JSONObject(),o));
+            assertEquals("the page",LiftHistory.round(Records.single(part.reps,new RepRules(true,true,false,true,false,false,10)))*1.,o.getInt("oneRepMax")/(double)arms,.6);
+        }
+        JSONObject same=summary(w,Collections.singletonList(row(w,0,-1,false,"Press",LiftPayloadTest.part(1,10,BEGAN+20000,new Random(1)))),null)
+                .getJSONArray("movementSets").getJSONObject(0).getJSONArray("sets").getJSONObject(0);
+        assertFalse(same.has("weightRange"));
+    }
+
     /** Rows of the server: the cloud's say the whole bar, the home server's pounds per arm. Both get the number that was on the dial. */
     @Test public void rowsOfTheServerSayTheWholeBar() throws Exception {
         for(int half=10;half<=200;half++)for(int n=1;n<=20;n++)for(double more:new double[]{0,.25})for(boolean alternating:new boolean[]{false,true})for(boolean cloud:new boolean[]{false,true}) {

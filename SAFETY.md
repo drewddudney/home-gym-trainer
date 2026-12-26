@@ -8,6 +8,7 @@ This software turns a motor on and off that can pull harder than you can hold. P
 - The number on the screen isn't the weight on the cable.
 - The app, the trainer's own software or the network stops in the middle of a repetition.
 - Your trainer has another version of the hardware or software and behaves differently.
+- The trainer may pull the cables in hard while it restarts. Keep hands and faces away from the handles until it is done.
 
 ## What the app does about it
 
@@ -16,6 +17,8 @@ This software turns a motor on and off that can pull harder than you can hold. P
 - A new install is read-only. Weight opens step by step, and each step needs proof of the one before.
 - A second program on the trainer watches the first one. If the app hangs or dies, it turns the weight off.
 - Weight goes off when you pause, skip, end a set or leave the screen, and it is checked that it really went off.
+- If the weight can't be proven off, the screen turns red and an alarm sounds, also when the volume is at 0.
+- When you hold the handles still for 30 seconds, our trainer lets go of the weight by itself. The app then turns it off and says so.
 - The number of pounds that can be set is limited. On a trainer that was just set up the limit is 5 lb, until you raise it. After an update that controls weight in a new way it is 5 lb again.
 - The optional watch app can turn weight on too, but only during your own set, and one tap counts once. The trainer decides.
 

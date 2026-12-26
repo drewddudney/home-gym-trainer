@@ -96,6 +96,21 @@ public class LiftWeightsTest {
         assertTrue("more repetitions still get lighter",after(100,3,10,100,15,100,80)<100);
         assertEquals("a lighter set after it",50,after(100,3,10,100,5,50,40),0);
     }
+    @Test public void aRestDoneHeavierDoesNotMakeTheNextSetHeavierStill() throws Exception {
+        List<LiftTurn> p=LiftPlanTest.plan(1,LiftPlanTest.row("a","press",10,0),LiftPlanTest.row("b","press",5,0),LiftPlanTest.row("c","press",10,0));
+        LiftTurn used=p.get(0);
+        for(int k=0;k<2;k++) {
+            SetResult part=new SetResult();part.spec=new LoadSpec(k==0?300:450,0,0,0,0);part.reps=new java.util.ArrayList<>();
+            for(int i=0;i<(k==0?4:6);i++)part.reps.add(new RepResult());
+            used.parts.add(part);
+        }
+        used.spec=used.parts.get(1).spec;used.changedByHand=true;
+        assertEquals(6,LiftWeights.full(used));
+        LiftWeights.carry(used,p.get(1),1000);assertEquals("five more were not proven",45,p.get(1).suggested,0);
+        LiftWeights.carry(used,p.get(2),1000);assertEquals("the weight this person chose",45,p.get(2).suggested,0);
+        java.util.Collections.swap(used.parts,0,1);used.spec=used.parts.get(1).spec;
+        assertEquals("lighter at the end: all ten had that much",10,LiftWeights.full(used));
+    }
     @Test public void aLightSetNeverRaisesAHeavyOne() throws Exception {
         assertEquals("5 lb is the lowest there is",5,after(5,10,10,10,10,100,0),0);
         assertEquals("10 % says little",20,after(10,10,10,10,10,100,0),0);

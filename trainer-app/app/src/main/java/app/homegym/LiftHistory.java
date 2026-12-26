@@ -104,7 +104,8 @@ final class LiftHistory {
     /** One line of the table: both sides of a set together. */
     private static JSONObject set(List<Row> sides) throws JSONException {
         JSONObject meta=sides.get(0).info;
-        double weight=0,chains=0,ecc=0,flex=0,spotted=-1e9,volume=0,work=0,top=0,strongest=0;
+        double weight=0,chains=0,ecc=0,flex=0,spotted=-1e9,volume=0,work=0,top=0,strongest=0,least=1e9,most=0;
+        boolean mixed=false;
         long reps=0,seconds=0,repGoal=0,timeGoal=0,maxima=0;
         JSONObject power=null;
         Set<String> records=new LinkedHashSet<>();
@@ -123,6 +124,8 @@ final class LiftHistory {
             for(int i=0;said!=null && i<said.length();i++)cues.put(said.get(i));
             for(int i=0;list!=null && i<list.length();i++) {
                 JSONObject rep=list.getJSONObject(i);
+                double lb=rep.getDouble("baseWeight");
+                least=Math.min(least,lb);most=Math.max(most,lb);mixed|=lb!=s.getDouble("baseWeight");
                 top+=rep.getDouble("maxWeight");maxima++;
                 if(rep.getDouble("maxConcentricPower")>(power==null?0:power.getDouble("maxConcentricPower")))power=rep;
             }
@@ -142,6 +145,10 @@ final class LiftHistory {
         if(level>0)o.put("resistanceLevel",level);
         if(maxima>0)o.put("avgMaxWeight",round(top/maxima));
         if(sides.get(0).face.optBoolean("bar"))o.put("barWeight",round(weight*2));       // the number on the dial
+        if(mixed) {                                         // changed in a break: from and to, as on the dial
+            int arms=sides.get(0).face.optBoolean("bar")?2:1;
+            o.put("weightRange",new JSONArray().put(round(least*arms)).put(round(most*arms)));
+        }
         if(strongest>0)o.put("oneRepMax",round(strongest*(sides.get(0).face.optBoolean("bar")?2:1)));
         if(power!=null && power.getDouble("speedAtMaxConcentricPower")>0 && power.getDouble("weightAtMaxConcentricPower")>0)
             o.put("maxConPower",power.getDouble("maxConcentricPower")).put("velAtMaxConPower",power.getDouble("speedAtMaxConcentricPower"))
@@ -149,11 +156,25 @@ final class LiftHistory {
         return o;
     }
     private static int level(Row r){return Springs.level(r.set);}
-    /** Best single this side stands for, per arm. 0 = no reps or a spring. Same curve as RepCounter and the server. */
+    /** Best single this side stands for, per arm. 0 = no reps or a spring. Same curve as RepCounter and the server, and each weight with
+     *  the reps that had at least as much, as Records. */
     private static double single(JSONObject s,boolean alternating) throws JSONException {
+        if(Springs.level(s)>0)return 0;
+        JSONArray reps=s.optJSONArray("reps");
+        Map<Double,JSONObject> last=new LinkedHashMap<>();
+        for(int i=0;reps!=null && i<reps.length();i++)last.put(reps.getJSONObject(i).getDouble("baseWeight"),reps.getJSONObject(i));
+        if(last.size()<2)return single(s,s.getInt("repCount"),alternating);
+        double best=0;
+        for(Map.Entry<Double,JSONObject> e:last.entrySet()) {
+            int n=0;
+            for(int i=0;i<reps.length();i++)if(reps.getJSONObject(i).getDouble("baseWeight")>=e.getKey())n++;
+            best=Math.max(best,single(e.getValue(),n,alternating));
+        }
+        return best;
+    }
+    private static double single(JSONObject s,int n,boolean alternating) throws JSONException {
         double base=s.getDouble("baseWeight");
-        int n=s.getInt("repCount");
-        if(base<=0 || n<=0 || Springs.level(s)>0)return 0;
+        if(base<=0 || n<=0)return 0;
         double more=Math.max(n-2,0)*.35/n,value=Math.max(n-1,0)*.25/n*s.getDouble("eccentricWeight")
                 +more*(s.getDouble("chainsWeight")+s.getDouble("romWeight"))+base;
         return value/(Math.exp(((alternating?n/2.:n)-1)*-.048609)*.7+.3);

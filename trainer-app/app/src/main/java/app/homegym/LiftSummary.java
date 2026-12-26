@@ -655,7 +655,13 @@ final class LiftSummary extends FrameLayout {
         if(set.optInt("durationGoal")>0 && set.optInt("repCount")==0 || group.optBoolean("offMachine"))
             return set.optInt("duration")>0?span(set.optInt("duration")):"Skipped";
         if(Springs.level(set)>0)return "Level "+Springs.level(set);
+        if(range(set)!=null)return range(set)+" lbs";
         return pounds(set.optInt("barWeight",set.optInt("weight")));     // a bar as the dial said it; the server knows whole pounds per arm
+    }
+    /** "30–45" when the weight was changed within the set, else null. */
+    static String range(JSONObject set) {
+        JSONArray lb=set.optJSONArray("weightRange");
+        return lb==null || lb.length()!=2 || lb.optLong(0)==lb.optLong(1)?null:number(lb.optLong(0))+"–"+number(lb.optLong(1));
     }
     static String reps(JSONObject group,JSONObject set) {
         int n=set.optInt("repCount"),goal=set.optInt("repGoal");

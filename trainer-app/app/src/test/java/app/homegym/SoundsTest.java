@@ -50,4 +50,11 @@ public class SoundsTest {
         assertTrue(Sounds.tone(Cue.WEIGHT_SET).length<Sounds.RATE/10);
         assertTrue(Sounds.tone(Cue.ALARM).length>Sounds.RATE*2);
     }
+    @Test public void theAlarmIsNeverSilent() {
+        assertEquals("media off, alarm off",5,Sounds.loud(0,7,0,15));
+        assertEquals("a loud trainer has a loud alarm",7,Sounds.loud(0,7,15,15));
+        assertEquals(6,Sounds.loud(3,7,12,15));
+        assertEquals("never turned down",7,Sounds.loud(7,7,0,15));
+        assertEquals(3,Sounds.loud(0,5,0,0));
+    }
 }

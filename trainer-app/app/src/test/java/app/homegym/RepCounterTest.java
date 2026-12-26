@@ -198,6 +198,41 @@ public class RepCounterTest {
             assertEquals(t-20-on-20,n.end(SetResult.End.WEIGHT_OFF,t).activeMs);
         }
     }
+    /** As recorded on the trainer: the right cable 41.85 in out and 30 s without a movement, then the board calls that place zero. */
+    private static MotorSample out(long ms,double left,double right,boolean docked,double total) throws Exception {
+        return sample(ms,left+right,0,left,false,docked,new LoadSpec(100,0,0,0,0),total,0);
+    }
+    @Test public void theTrainerLettingGoEndsTheStretch() throws Exception {
+        LoadSpec s=new LoadSpec(100,0,0,0,0);
+        for(boolean counts:new boolean[]{true,false}) {
+            RepRules rules=new RepRules(true,true,false,counts,false,false,counts?8:0);
+            RepCounter n=new RepCounter(rules,s,0);
+            long t=0;
+            assertEquals(RepCounter.Step.BEGAN,n.sample(out(t+=20,-3.69,41.85,false,10),t));
+            for(int i=0;i<1500;i++)assertEquals(RepCounter.Step.NOTHING,n.sample(out(t+=20,-3.69,41.85,false,10),t));
+            assertEquals(RepCounter.Step.OVER_LET_GO,n.sample(out(t+=20,0,0,true,10),t));
+            assertEquals("over is over",RepCounter.Step.NOTHING,n.sample(out(t+=20,2,2,false,10),t));
+            SetResult r=n.end(SetResult.End.WEIGHT_OFF,t);
+            assertEquals("the hold counts up to there",30000,r.activeMs,20);assertEquals(0,r.reps.size());
+
+            n=new RepCounter(rules,s,0);                    // a gap in the readings at that moment
+            for(int i=0;i<1500;i++)n.sample(out(t+=20,20,20,false,10),t);
+            assertEquals(RepCounter.Step.OVER_LET_GO,n.sample(out(t+=60,.4,-.2,true,10),t));
+
+            n=new RepCounter(rules,s,0);                    // somebody lets go of the handles: 130 in/s
+            for(int i=0;i<1500;i++)n.sample(out(t+=20,20,20,false,10),t);
+            for(double at=20;at>0;at-=2.6)assertNotEquals(RepCounter.Step.OVER_LET_GO,n.sample(out(t+=20,at,at,false,10),t));
+            assertNotEquals(RepCounter.Step.OVER_LET_GO,n.sample(out(t+=20,0,0,true,10),t));
+
+            n=new RepCounter(rules,s,0);                    // one wrong reading in the middle of a set
+            for(int i=0;i<500;i++)n.sample(out(t+=20,20,20,false,10),t);
+            assertNotEquals(RepCounter.Step.OVER_LET_GO,n.sample(out(t+=20,0,0,true,10),t));
+
+            n=new RepCounter(rules,s,0);                    // only one of the two
+            for(int i=0;i<1500;i++)n.sample(out(t+=20,20,20,false,10),t);
+            assertNotEquals(RepCounter.Step.OVER_LET_GO,n.sample(out(t+=20,0,20,false,10),t));
+        }
+    }
     @Test public void movementsWithoutRepsEndAfterOneSecond() throws Exception {
         RepCounter n=new RepCounter(new RepRules(true,true,false,false,false,false,0),LoadSpec.NEUTRAL,0);
         long t=0;

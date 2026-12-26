@@ -2,17 +2,18 @@
 from datetime import datetime, timedelta, timezone
 import tempfile
 import unittest
+import uuid
 
-from gym import weights
+from gym import summary, weights
 from test_household import Home
-from trainer_client import Person, record, stamp
+from trainer_client import Person, measured, record, stamp
 
 NOW = datetime.now(timezone.utc)
 
 
 def lifted(pounds, goal, reps, days=2, **changes):
     """One set of the past, as weights.lifts() gives it."""
-    return {'movement': 'row', 'set': ['set', 1, 1], 'goal': goal, 'reps': reps, 'percent': 100, 'base': pounds,
+    return {'movement': 'row', 'set': ['set', 1, 1], 'goal': goal, 'reps': reps, 'full': reps, 'percent': 100, 'base': pounds,
             'end': stamp(NOW - timedelta(days=days)), 'effort': 0, 'helped': False, **changes}
 
 
@@ -61,6 +62,22 @@ class WeightRuleTests(unittest.TestCase):
         self.assertLess(asked([10], [rows])[0], 22)
         self.assertEqual(20, asked([10], running=rows)[0])
 
+    def test_a_rest_with_more_weight_is_no_reason_for_even_more(self):
+        """Four repetitions with 30 pounds, weight off, and six with 45: the next set gets the 45 this person chose."""
+        mixed = [30] * 4 + [45] * 6
+
+        def done(pounds, goal=10):
+            row, info = str(uuid.uuid4()), dict(movementId='row', setId='set', repetition=1, round=1, prescribedReps=goal)
+            return weights.lifts({row: info}, {row: measured(row, NOW - timedelta(days=2), len(pounds), pounds)})
+        self.assertEqual([(45, 10, 6)], [(row['base'], row['reps'], row['full']) for row in done(mixed)])
+        self.assertEqual(46, asked([10], [done([45] * 10)])[0])
+        self.assertEqual(45, asked([10], [done(mixed)])[0])
+        self.assertLessEqual(asked([5], [done(mixed)])[0], 45)
+        self.assertLessEqual(asked([10, 5], [done(mixed)])[1], 45)
+        self.assertLessEqual(asked([5], running=done(mixed))[0], 45)
+        self.assertEqual(46, asked([6], [done(mixed, 6)])[0], 'the goal was reached with the 45 alone')
+        self.assertEqual(31, asked([10], [done(mixed[::-1])])[0], 'made lighter: all ten had that much')
+
     def test_a_share_at_the_lowest_weight_says_nothing_about_the_whole(self):
         """A tenth of 20 pounds is lifted with 5, because the trainer has no less. That does not make 20 into 50."""
         def done(percent, pounds):
@@ -71,7 +88,56 @@ class WeightRuleTests(unittest.TestCase):
         self.assertEqual([5, 20], [row['base'] for row in done(100, 5) + done(50, 20)])
 
 
+class BestSingleTests(unittest.TestCase):
+    BAR = dict(isAlternating=False, countReps=True, onMachineInfo=dict(accessory='StraightBar'))
+    HANDLES = dict(BAR, onMachineInfo=None)
+
+    def single(self, pounds, **more):
+        return summary.one_rep_max(dict(measured(str(uuid.uuid4()), NOW, len(pounds), pounds), **more), self.HANDLES)
+
+    def test_each_weight_counts_with_its_own_repetitions(self):
+        curve = summary.curve
+        self.assertAlmostEqual(45 / curve(10), self.single([45] * 10))
+        self.assertAlmostEqual(45 / curve(6), self.single([30] * 4 + [45] * 6))
+        self.assertAlmostEqual(45 / curve(6), self.single([45] * 6 + [30] * 4))
+        self.assertAlmostEqual(30 / curve(10), self.single([30] * 9 + [35]))
+        self.assertAlmostEqual(40 / curve(5), self.single([20] + [40] * 5 + [20]))
+        self.assertIsNone(self.single([45], reps=[], repCount=0))
+        self.assertAlmostEqual(45 / curve(8), self.single([45], reps=[], repCount=8), msg='written in by hand')
+
+    def test_the_line_of_the_set_says_from_and_to(self):
+        plan = dict(id='a', repetition=1, repetitionTotal=1, warmUp=False, dropSet=False, prescribedReps=10)
+        for movement, arms in ((self.HANDLES, 1), (self.BAR, 2)):
+            def line(pounds):
+                return summary._line([(plan, measured(str(uuid.uuid4()), NOW, len(pounds), pounds))], movement, False)
+            mixed, same = line([30] * 4 + [45] * 6), line([45] * 10)
+            self.assertEqual(([30 * arms, 45 * arms], 45, 10), (mixed['weightRange'], mixed['weight'], mixed['repCount']))
+            self.assertEqual(round(45 / summary.curve(6) * arms), mixed['oneRepMax'])
+            self.assertNotIn('weightRange', same)
+            self.assertEqual(90 if arms == 2 else None, same.get('barWeight'))
+
+
 class WeightAnswerTests(unittest.TestCase):
+    def test_a_set_made_heavier_in_a_break_is_saved_and_read_as_it_was(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Home(folder)
+            home.setup()
+            with home.running():
+                river = Person(home, 'River')
+                catalog = {row['id']: row for row in river.call('/v6/api/movements')}
+                workout = river.workout('Strong Middle')
+                move = next(row['movementId'] for row in workout['sets']
+                            if (row.get('prescribedReps') or 0) > 4 and catalog[row['movementId']]['onMachine'])
+                goal = next(row['prescribedReps'] for row in workout['sets'] if row['movementId'] == move)
+                for days, pounds in ((9, lambda n: [45] * n), (5, lambda n: [30] * (n - 3) + [50] * 3)):
+                    record([river], workout, catalog, pounds, datetime.now(timezone.utc) - timedelta(days=days))
+                best = {row['movementId']: row for row in river.call('/v6/api/users/{me}/statistics/movements')}[move]
+                single = max(summary.one_rep_max(measured(str(uuid.uuid4()), NOW, reps, pounds), catalog[move])
+                             for reps, pounds in ((goal, 45), (3, 50)))
+                arms = 2 if summary.is_bar(catalog[move]) else 1
+                self.assertAlmostEqual(single, best['maxOneRepMax']['value'] / arms, delta=.6)
+                self.assertEqual(50, river.weights(workout)[move])
+
     def test_a_workout_nobody_ended_does_not_fix_the_weight(self):
         """The app lost its data in the middle of a workout: the server keeps it open, but it is not going on any more."""
         with tempfile.TemporaryDirectory() as folder:

@@ -22,7 +22,7 @@ final class MotorLink implements LiftControl,MotorBinder.Events,GuardClient.List
     private static final int TICK_MS=75,BEAT_MS=100,PRESS_MS=300,ENGAGE_OLD_MS=500,SEND_MS=100,HELPER_MS=3000,HELPER_START_MS=6000,NOTE_MS=4000,
             SILENT_MS=10000,HOUSE_MS=1000,WAITING=400;
     static final String TILTED="Bar tilt - weight turned off",NO_HELPER="Safety helper does not start. Tap to try again",
-            UNUSED="Nothing moved - weight turned off";
+            UNUSED="Nothing moved - weight turned off",LET_GO="Held still for 30 seconds - weight turned off";
     private static final String NOT_HERE=LiftSession.NOT_HERE,HELPER="Safety helper restarting",HELPER_OFF="Weight is off. Safety helper restarting",
             NO_TILT="Bar protection not confirmed",OTHER_WAS="Another training app was switched on";
 
@@ -426,11 +426,11 @@ final class MotorLink implements LiftControl,MotorBinder.Events,GuardClient.List
             finish(SetResult.End.DOCKED);
             askedOff=Who.DOCK;askedOffMs=now;
             obey(turn.off(now));
-        } else if(step==RepCounter.Step.OVER_STILL || step==RepCounter.Step.PARKED) {
-            if(step==RepCounter.Step.OVER_STILL)finish(SetResult.End.WEIGHT_OFF);
+        } else if(step==RepCounter.Step.OVER_STILL || step==RepCounter.Step.OVER_LET_GO || step==RepCounter.Step.PARKED) {
+            if(step!=RepCounter.Step.PARKED)finish(SetResult.End.WEIGHT_OFF);
             else set.counter=null;                          // no stretch has begun, so there is none to tell of
             askedOff=Who.APP;askedOffMs=now;
-            say(UNUSED);
+            say(step==RepCounter.Step.OVER_LET_GO?LET_GO:UNUSED);
             obey(turn.off(now));
         }
     }

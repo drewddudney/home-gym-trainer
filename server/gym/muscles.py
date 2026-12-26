@@ -47,8 +47,8 @@ def strength(entries, catalog):
     for entry in reversed(entries):
         best = {}
         for row in entry.lifts:
-            if row['reps'] > 0:
-                full = row['base'] / curve(min(row['reps'], 20))
+            if row['full'] > 0:
+                full = row['base'] / curve(min(row['full'], 20))
                 best[row['movement']] = max(full, best.get(row['movement'], 0))
         for ident, most in best.items():
             held = level.get(ident)
